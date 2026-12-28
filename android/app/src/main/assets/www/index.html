@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI CreatorX Studio</title>
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-badge">CX</div>
+      <div>
+        <h1>AI CreatorX Studio</h1>
+        <p id="headerSub" class="header-sub">1 Video &rarr; All Platforms &middot; 12 AI Agents</p>
+      </div>
+    </div>
+    <button id="testHeaderBtn" class="pill-action" type="button">Test Voice</button>
+  </header>
+
+  <main class="app-content">
+    <!-- TAB 1: ONE-VIDEO MULTI-PLATFORM PUBLISHER -->
+    <section id="tab-publish" class="tab-pane active">
+      <div class="card hero-card">
+        <div class="card-kicker">Step 1 &middot; Ek Video Chuno</div>
+        <h2 class="card-title">1 Video &rarr; Sabhi Platforms</h2>
+        <p class="card-desc">Gallery/CapCut se ek video select karo (ya seedha Share &rarr; AI CreatorX Studio dabao). Caption automatically copy ho kar app open hoga!</p>
+        <button id="pickVideoBtn" class="btn btn-primary btn-block" type="button">Select Video from Phone</button>
+        <div id="pickedVideoInfo" class="picked-info">Koi local video selected nahi hai (tap above to pick MP4)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Step 2 &middot; Title &amp; Caption (Sabke liye ek baar)</div>
+        <label class="field">
+          <span>Title (YouTube / Pinterest)</span>
+          <input id="postTitle" type="text" value="1 AI Chat Se 12 Agents Ki Team Kaise Banayi! #Shorts" />
+        </label>
+        <label class="field">
+          <span>Caption &amp; Hashtags (IG / FB / ShareChat / X)</span>
+          <textarea id="postCaption" rows="4">Ek hi AI chat mein sab kuch mix karne se better hai — har kaam ka ek alag custom agent.
+Setup breakdown chahiye? Niche "AI" comment karo ya follow karo AI CreatorX ko!
+
+#AICreatorX #AIAgents #ContentCreatorIndia #HinglishTech #AIWorkflow</textarea>
+        </label>
+        <div class="row-actions">
+          <button id="copyTitleBtn" class="btn btn-ghost btn-sm" type="button">Copy Title</button>
+          <button id="copyCaptionBtn" class="btn btn-ghost btn-sm" type="button">Copy Caption</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Step 3 &middot; 1-Tap Share to Every App</div>
+        <div class="platform-grid">
+          <button class="plat-btn" data-pkg="com.instagram.android" data-label="Instagram"><strong>Instagram</strong><span>@aicreatorxofficial</span></button>
+          <button class="plat-btn" data-pkg="com.google.android.youtube" data-label="YouTube"><strong>YouTube</strong><span>AICreatorX / Kids</span></button>
+          <button class="plat-btn" data-pkg="com.facebook.katana" data-label="Facebook"><strong>Facebook</strong><span>AI CreatorX</span></button>
+          <button class="plat-btn" data-pkg="com.snapchat.android" data-label="Snapchat"><strong>Snapchat</strong><span>Spotlight / Story</span></button>
+          <button class="plat-btn" data-pkg="in.mohalla.sharechat" data-label="ShareChat"><strong>ShareChat</strong><span>1-Tap Share</span></button>
+          <button class="plat-btn" data-pkg="com.pinterest" data-label="Pinterest"><strong>Pinterest</strong><span>Video / Idea Pin</span></button>
+          <button class="plat-btn" data-pkg="com.twitter.android" data-label="X (Twitter)"><strong>X (Twitter)</strong><span>Video Post</span></button>
+          <button class="plat-btn plat-all" data-pkg="all" data-label="All Apps"><strong>Share Menu</strong><span>All Installed Apps</span></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Optional &middot; Zapier Auto-Publish Webhook</div>
+        <p class="card-desc">Apna Zapier Catch Hook URL paste karo — ek tap mein connected Instagram / YouTube / Facebook / Pinterest Zaps ko video URL + caption bhej dega.</p>
+        <label class="field">
+          <span>Public MP4 Video URL</span>
+          <input id="publicVideoUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-12-agents-v2-voiced.mp4" />
+        </label>
+        <label class="field">
+          <span>Zapier Webhook URL</span>
+          <input id="webhookUrl" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
+        </label>
+        <button id="sendWebhookBtn" class="btn btn-secondary btn-block" type="button">Trigger Auto-Publish Webhook</button>
+        <div id="webhookStatus" class="status-line">Ready</div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Already Live Posts</div>
+        <div class="link-list">
+          <button class="link-row" data-url="https://www.instagram.com/reel/DhfRelNB-pf/"><span>Instagram Reel (Live)</span><span>Open &rarr;</span></button>
+          <button class="link-row" data-url="https://www.youtube.com/watch?v=ByJZqqeOusQ"><span>YouTube Short — V2 Voiced (Live)</span><span>Open &rarr;</span></button>
+          <button class="link-row" data-url="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-12-agents-v2-voiced.mp4"><span>Download V2 Voiced MP4</span><span>Open &rarr;</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 12-AGENT NATIVE VOICE SQUAD -->
+    <section id="tab-squad" class="tab-pane">
+      <div class="card stage-card">
+        <div class="stage-top">
+          <div id="stageAv" class="stage-av">HQ</div>
+          <div class="stage-info">
+            <h2 id="stageName">Head Coordinator</h2>
+            <p id="stageRole">Meeting Host &middot; Native Android Voice</p>
+          </div>
+        </div>
+        <p id="stageQuote" class="stage-quote">"Namaste Boss! Native Android aawaz ready hai. Roll Call dabao ya Mic se seedha Hinglish mein bolo!"</p>
+        <div id="voiceStatusLine" class="status-line">Checking Android voice engine...</div>
+        <div class="row-actions">
+          <button id="rollCallBtn" class="btn btn-primary" type="button">Roll Call (All 12)</button>
+          <button id="stopVoiceBtn" class="btn btn-ghost" type="button">Stop</button>
+          <button id="addressAllBtn" class="btn btn-ghost" type="button">All Agents</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Tap Any Agent to Talk 1-on-1</div>
+        <div id="agentRoster" class="agent-roster"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Live Meeting Chat</div>
+        <div id="chatLog" class="chat-log"></div>
+        <div class="chat-composer">
+          <button id="micBtn" class="mic-circle" type="button" aria-label="Speak">MIC</button>
+          <input id="chatInput" type="text" placeholder="Bolo ya likho... (e.g. Sab hello bolo)" />
+          <button id="chatSendBtn" class="btn btn-primary btn-sm" type="button">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CONNECT ACCOUNTS & AI SETTINGS -->
+    <section id="tab-connect" class="tab-pane">
+      <div class="card">
+        <div class="card-kicker">One-Time OAuth Sign-In (Zapier)</div>
+        <h2 class="card-title">Baki Platforms Jodo</h2>
+        <p class="card-desc">Security ke liye Facebook, Pinterest aur YouTube sign-in sirf aap khud Chrome mein ek baar kar sakte ho. Tap karke login complete karo:</p>
+        <div class="connect-list">
+          <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/FacebookV2CLIAPI?accountId=29078696">
+            <div><strong>Facebook Pages</strong><span>AI CreatorX &middot; Post + Numo Analytics</span></div>
+            <span class="badge-pending">Connect &rarr;</span>
+          </button>
+          <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/PinterestCLIAPI?accountId=29078696">
+            <div><strong>Pinterest</strong><span>Create Pins + List Boards</span></div>
+            <span class="badge-pending">Connect &rarr;</span>
+          </button>
+          <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/YouTubeV4CLIAPI?accountId=29078696">
+            <div><strong>YouTube (Kids World)</strong><span>Link Kids World Google Account</span></div>
+            <span class="badge-pending">Connect &rarr;</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Verified Brand Rule</div>
+        <div class="info-rows">
+          <div><strong>Instagram</strong><span>@aicreatorxofficial (Connected)</span></div>
+          <div><strong>YouTube #1</strong><span>@aicreatorx.official (Connected)</span></div>
+          <div><strong>YouTube #2</strong><span>Kids World (Pending link)</span></div>
+          <div><strong>Snapchat / ShareChat</strong><span>1-Tap Native Share in Tab 1</span></div>
+          <div><strong>Weekly Review</strong><span>Every Friday 6:00 PM IST</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Optional Smart AI Key (Local Only)</div>
+        <p class="card-desc">Local Hinglish replies bina key ke chalti hain. Real smart answers ke liye apni Gemini ya OpenAI key daal sakte ho (sirf phone mein saved rehti hai).</p>
+        <label class="field">
+          <span>AI Brain</span>
+          <select id="aiProvider">
+            <option value="local">Free Local Mode (No Key)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI API</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>API Key</span>
+          <input id="aiKey" type="password" placeholder="Optional Gemini or OpenAI key..." />
+        </label>
+        <button id="saveKeyBtn" class="btn btn-primary btn-block" type="button">Save Settings on Phone</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button class="nav-btn active" data-tab="publish" type="button"><strong>Publish Hub</strong></button>
+    <button class="nav-btn" data-tab="squad" type="button"><strong>Voice Squad</strong></button>
+    <button class="nav-btn" data-tab="connect" type="button"><strong>Connect</strong></button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="./mobile-app.js"></script>
+</body>
+</html>
