@@ -21,6 +21,12 @@ function loadSettings() {
   }
 }
 
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
 let settings = loadSettings();
 let agents = loadAllAgents();
 let targetId = 'all';
@@ -39,8 +45,10 @@ const els = {
   stageRoleTag: document.getElementById('stageRoleTag'),
   stageVibe: document.getElementById('stageVibe'),
   stageCaption: document.getElementById('stageCaption'),
+  audioStatus: document.getElementById('audioStatus'),
   waveformCanvas: document.getElementById('waveformCanvas'),
   rollCallBtn: document.getElementById('rollCallBtn'),
+  testSoundBtn: document.getElementById('testSoundBtn'),
   skipBtn: document.getElementById('skipBtn'),
   stopAudioBtn: document.getElementById('stopAudioBtn'),
   handsFreeToggle: document.getElementById('handsFreeToggle'),
@@ -67,6 +75,7 @@ const els = {
   voiceProvider: document.getElementById('voiceProvider'),
   voiceApiKey: document.getElementById('voiceApiKey'),
   voiceModel: document.getElementById('voiceModel'),
+  detectedVoicesCount: document.getElementById('detectedVoicesCount'),
   agentVoiceList: document.getElementById('agentVoiceList'),
   addAgentBtn: document.getElementById('addAgentBtn'),
   toast: document.getElementById('toast')
@@ -76,14 +85,18 @@ function showToast(msg) {
   els.toast.textContent = msg;
   els.toast.classList.remove('hidden');
   clearTimeout(window._cxToast);
-  window._cxToast = setTimeout(() => els.toast.classList.add('hidden'), 2400);
+  window._cxToast = setTimeout(() => els.toast.classList.add('hidden'), 2600);
+}
+
+function setAudioStatus(msg) {
+  if (els.audioStatus) els.audioStatus.textContent = msg;
 }
 
 const voiceEngine = new VoiceEngine({
   onSpeakingChange: (agent, text) => {
     els.skipBtn.disabled = !agent;
     document.querySelectorAll('.roster-tile').forEach(el => {
-      el.classList.toggle('is-speaking', agent && el.dataset.agentId === agent.id);
+      el.classList.toggle('is-speaking', !!(agent && el.dataset.agentId === agent.id));
     });
     if (agent) {
       els.stageAvatarWrap.classList.add('is-speaking');
@@ -95,8 +108,36 @@ const voiceEngine = new VoiceEngine({
   onAudioLevel: (lvl) => {
     currentLevel = lvl;
   },
-  onStatus: (msg) => showToast(msg)
+  onStatus: (msg) => {
+    setAudioStatus(msg);
+    if (/error|timed out|fallback|nahi hai/i.test(msg)) showToast(msg);
+  },
+  onTurnStart: (agent, item) => {
+    if (item && item.appendToTranscript) {
+      addMessage({
+        speakerId: agent.id,
+        speakerName: agent.name,
+        role: agent.role,
+        avatar: agent.avatar,
+        badge: agent.badge,
+        text: item.text
+      });
+    }
+  }
 });
+
+voiceEngine.onVoicesChanged = () => {
+  updateVoiceCountLabel();
+  if (!els.settingsModal.classList.contains('hidden')) renderVoiceSettingsList();
+};
+
+function updateVoiceCountLabel() {
+  if (!els.detectedVoicesCount) return;
+  const count = voiceEngine.getVoices().length;
+  els.detectedVoicesCount.textContent = count
+    ? `${count} browser voice${count === 1 ? '' : 's'} detected`
+    : '0 browser voices detected (use Chrome/Edge or OpenAI/ElevenLabs)';
+}
 
 function setStage(agent, text) {
   if (!agent) return;
@@ -129,12 +170,12 @@ function updateModeChip() {
 
 function renderRoster() {
   els.rosterGrid.innerHTML = agents.filter(a => a.id !== 'head').map(a => `
-    <button type="button" class="roster-tile ${targetId === a.id ? 'is-targeted' : ''}" data-agent-id="${a.id}">
+    <button type="button" class="roster-tile ${targetId === a.id ? 'is-targeted' : ''}" data-agent-id="${escapeHtml(a.id)}">
       <div class="roster-avatar">
-        ${a.avatar ? `<img src="${a.avatar}" alt="${a.name}" loading="lazy" onerror="this.remove();" />` : `<span>${a.badge}</span>`}
+        ${a.avatar ? `<img src="${escapeHtml(a.avatar)}" alt="${escapeHtml(a.name)}" loading="lazy" onerror="this.remove();" />` : `<span>${escapeHtml(a.badge)}</span>`}
       </div>
-      <span class="roster-name">${a.name}</span>
-      <span class="roster-role">${a.role}</span>
+      <span class="roster-name">${escapeHtml(a.name)}</span>
+      <span class="roster-role">${escapeHtml(a.role)}</span>
     </button>
   `).join('');
 
@@ -145,7 +186,10 @@ function renderRoster() {
       els.addressAllBtn.classList.remove('active');
       els.targetLabel.textContent = a ? `Speaking to: ${a.name} (${a.role})` : 'Speaking to: Full Squad';
       renderRoster();
-      if (a) setStage(a, `Haan Boss, bolo — main ${a.name} sun raha hoon!`);
+      if (a) {
+        voiceEngine.unlock();
+        voiceEngine.enqueue([{ speaker: a.id, text: `Haan Boss, bolo — main ${a.name} sun raha hoon!` }], settings, agents);
+      }
     });
   });
 }
@@ -155,22 +199,23 @@ function addMessage({ speakerId, speakerName, role, avatar, badge, text, isUser 
   history.push({ speakerId, speakerName, role, text, isUser, time });
   const row = document.createElement('div');
   row.className = `msg ${isUser ? 'is-user' : ''}`;
+  const safeBadge = escapeHtml(badge || 'AI');
   const avHtml = isUser
     ? 'YOU'
     : avatar
-      ? `<img src="${avatar}" alt="${speakerName}" onerror="this.parentElement.textContent='${badge || 'AI'}';" />`
-      : (badge || 'HQ');
+      ? `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(speakerName)}" onerror="this.parentElement.textContent='${safeBadge}';" />`
+      : escapeHtml(badge || 'HQ');
 
   row.innerHTML = `
     <div class="msg-avatar">${avHtml}</div>
     <div class="msg-body">
       <div class="msg-head">
-        <span class="msg-name">${speakerName}</span>
-        <span class="msg-role">${role}</span>
+        <span class="msg-name">${escapeHtml(speakerName)}</span>
+        <span class="msg-role">${escapeHtml(role)}</span>
       </div>
       <p class="msg-text"></p>
       <div class="msg-foot">
-        <span>${time}</span>
+        <span>${escapeHtml(time)}</span>
         ${!isUser ? `<button type="button" class="msg-play">Replay voice</button>` : ''}
       </div>
     </div>
@@ -178,6 +223,7 @@ function addMessage({ speakerId, speakerName, role, avatar, badge, text, isUser 
   row.querySelector('.msg-text').textContent = text;
   if (!isUser) {
     row.querySelector('.msg-play').addEventListener('click', () => {
+      voiceEngine.unlock();
       voiceEngine.enqueue([{ speaker: speakerId, text }], settings, agents);
     });
   }
@@ -188,7 +234,9 @@ function addMessage({ speakerId, speakerName, role, avatar, badge, text, isUser 
 async function handleUserMessage(rawText) {
   const text = rawText.trim();
   if (!text) return;
+  voiceEngine.unlock();
   els.messageInput.value = '';
+  const priorHistory = [...history];
   addMessage({ speakerId: 'user', speakerName: 'Boss (You)', role: 'AI CreatorX', text, isUser: true });
   els.sendBtn.disabled = true;
   els.micHint.textContent = 'Team is thinking...';
@@ -198,21 +246,11 @@ async function handleUserMessage(rawText) {
       userText: text,
       agents,
       targetId,
-      history,
+      history: priorHistory,
       settings
     });
-    for (const turn of turns) {
-      const a = agents.find(x => x.id === turn.speaker) || agents[0];
-      addMessage({
-        speakerId: a.id,
-        speakerName: a.name,
-        role: a.role,
-        avatar: a.avatar,
-        badge: a.badge,
-        text: turn.text
-      });
-    }
-    voiceEngine.enqueue(turns, settings, agents, () => {
+    const queueItems = turns.map(turn => ({ ...turn, appendToTranscript: true }));
+    voiceEngine.enqueue(queueItems, settings, agents, () => {
       if (els.handsFreeToggle.checked) {
         startMic();
       }
@@ -234,9 +272,11 @@ async function handleUserMessage(rawText) {
 
 // Microphone (Web Speech API)
 function startMic() {
+  voiceEngine.unlock();
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
     showToast('Is browser mein mic recognition supported nahi hai — Chrome/Edge use karo.');
+    setAudioStatus('Mic API unavailable in this browser — type kar sakte ho ya Chrome/Edge use karo.');
     return;
   }
   voiceEngine.stop();
@@ -254,6 +294,7 @@ function startMic() {
     isListening = true;
     els.micBtn.classList.add('is-listening');
     els.micHint.textContent = 'Sun raha hoon... boliye!';
+    setAudioStatus(`Listening (${recognition.lang})... boliye!`);
   };
   recognition.onresult = (e) => {
     let interim = '';
@@ -266,6 +307,7 @@ function startMic() {
   };
   recognition.onerror = (e) => {
     showToast(`Mic error: ${e.error}`);
+    setAudioStatus(`Mic error: ${e.error}`);
   };
   recognition.onend = () => {
     isListening = false;
@@ -308,28 +350,34 @@ drawWave();
 // Settings Modal
 function renderVoiceSettingsList() {
   const vp = els.voiceProvider.value;
+  updateVoiceCountLabel();
+  const browserVoices = voiceEngine.getVoices();
+
   els.agentVoiceList.innerHTML = agents.map(a => {
     const mapped = settings.voiceMap?.[a.id] || {};
     let control = '';
     if (vp === 'openai') {
-      control = `<select data-vid="${a.id}" data-vfield="openaiVoice">
+      control = `<select data-vid="${escapeHtml(a.id)}" data-vfield="openaiVoice">
         ${OPENAI_VOICES.map(v => `<option value="${v}" ${(mapped.openaiVoice || a.openaiVoice) === v ? 'selected' : ''}>${v}</option>`).join('')}
       </select>`;
     } else if (vp === 'elevenlabs') {
-      control = `<input type="text" data-vid="${a.id}" data-vfield="elevenVoiceId" value="${mapped.elevenVoiceId || a.elevenVoiceId || ''}" placeholder="Paste ElevenLabs Voice ID..." />`;
+      control = `<input type="text" data-vid="${escapeHtml(a.id)}" data-vfield="elevenVoiceId" value="${escapeHtml(mapped.elevenVoiceId || a.elevenVoiceId || '')}" placeholder="Paste ElevenLabs Voice ID..." />`;
     } else {
-      const pitch = mapped.pitch ?? a.browserPitch ?? 1;
-      const rate = mapped.rate ?? a.browserRate ?? 1;
-      control = `<span style="font-size:0.74rem;color:var(--text-muted)">Pitch ${pitch} · Rate ${rate}</span>`;
+      const selName = mapped.browserVoiceName || '';
+      const opts = [
+        `<option value="">Auto (${escapeHtml(`Pitch ${a.browserPitch} · Rate ${a.browserRate}`)})</option>`,
+        ...browserVoices.map(v => `<option value="${escapeHtml(v.name)}" ${selName === v.name ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+      ].join('');
+      control = `<select data-vid="${escapeHtml(a.id)}" data-vfield="browserVoiceName">${opts}</select>`;
     }
     return `
       <div class="voice-row">
         <div>
-          <div class="voice-row-name">${a.name}</div>
-          <div class="voice-row-role">${a.role}</div>
+          <div class="voice-row-name">${escapeHtml(a.name)}</div>
+          <div class="voice-row-role">${escapeHtml(a.role)}</div>
         </div>
         <div>${control}</div>
-        <button type="button" class="btn btn-ghost" data-test-voice="${a.id}">Test</button>
+        <button type="button" class="btn btn-ghost" data-test-voice="${escapeHtml(a.id)}">Test</button>
       </div>
     `;
   }).join('');
@@ -339,6 +387,7 @@ function renderVoiceSettingsList() {
       const a = agents.find(x => x.id === btn.dataset.testVoice);
       if (!a) return;
       const temp = gatherSettingsFromModal();
+      voiceEngine.playChime();
       voiceEngine.enqueue([{ speaker: a.id, text: `Hello Boss! Main ${a.name} hoon, ${a.role} ke liye ready!` }], temp, agents);
     });
   });
@@ -380,13 +429,21 @@ els.composerForm.addEventListener('submit', (e) => {
 });
 els.micBtn.addEventListener('click', startMic);
 els.rollCallBtn.addEventListener('click', () => {
-  ROLL_CALL_SCRIPT.forEach(item => {
-    const a = agents.find(x => x.id === item.speaker) || agents[0];
-    addMessage({ speakerId: a.id, speakerName: a.name, role: a.role, avatar: a.avatar, badge: a.badge, text: item.text });
-  });
-  voiceEngine.enqueue(ROLL_CALL_SCRIPT, settings, agents, () => {
+  voiceEngine.unlock();
+  voiceEngine.playChime();
+  const liveItems = ROLL_CALL_SCRIPT.map(item => ({ ...item, appendToTranscript: true }));
+  voiceEngine.enqueue(liveItems, settings, agents, () => {
     if (els.handsFreeToggle.checked) startMic();
   });
+});
+els.testSoundBtn.addEventListener('click', () => {
+  voiceEngine.playChime();
+  const zinko = agents.find(a => a.id === 'zinko') || agents[0];
+  voiceEngine.enqueue(
+    [{ speaker: zinko.id, text: 'Hello Boss! Awaaz check one two three. Main Zinko bol raha hoon, kya aapko meri aawaz sunai di?' }],
+    settings,
+    agents
+  );
 });
 els.skipBtn.addEventListener('click', () => voiceEngine.skip(settings, agents));
 els.stopAudioBtn.addEventListener('click', () => voiceEngine.stop());
@@ -488,11 +545,19 @@ els.addAgentBtn.addEventListener('click', () => {
 // Init
 updateModeChip();
 renderRoster();
-setStage(agents[0], 'Namaste Boss! Meeting room ready hai. Mic dabao ya type karo — poora squad aapki baat sun raha hai.');
+setStage(agents[0], 'Namaste Boss! Meeting room ready hai. Test Sound dabao ya Start Roll Call / Mic se baat karo!');
 addMessage({
   speakerId: 'head',
   speakerName: 'Head',
   role: 'Meeting Host',
   badge: 'HQ',
-  text: 'Welcome Boss! Start Roll Call dabakar sabka intro suno, ya Mic dabakar seedha Hinglish mein baat karo. Real smart replies + alag Hindi voices ke liye "Voice & AI Settings" mein apni API key add kar sakte ho.'
+  text: 'Welcome Boss! Pehle "Test Sound" dabakar aawaz check karo, phir "Start Roll Call" ya Mic dabakar seedha Hinglish mein baat karo. Real alag Hindi voices ke liye "Voice & AI Settings" mein browser voice chuno ya OpenAI/ElevenLabs key jodo.'
 });
+setTimeout(() => {
+  const n = voiceEngine.getVoices().length;
+  setAudioStatus(
+    n
+      ? `Audio ready · ${n} browser voices found. Tap Test Sound or Start Roll Call.`
+      : 'Audio note: 0 browser voices found yet — Chrome/Edge use karo ya Settings mein OpenAI/ElevenLabs TTS add karo.'
+  );
+}, 500);

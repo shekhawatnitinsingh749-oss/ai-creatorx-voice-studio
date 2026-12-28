@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI CreatorX Voice Studio — 12-Agent Roundtable Meeting App</title>
   <meta name="description" content="Talk by voice or text with your 12 custom AI CreatorX agents in a live Hinglish roundtable meeting room. Supports distinct realistic voices via ElevenLabs, OpenAI TTS, and free built-in browser speech." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f2b646'/%3E%3Ctext x='50%25' y='54%25' font-family='Arial,sans-serif' font-size='28' font-weight='800' text-anchor='middle' dominant-baseline='middle' fill='%2314110b'%3ECX%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -56,9 +57,12 @@
             "Namaste Boss! Meeting room ready hai. Mic dabao ya type karo — poora squad aapki baat sun raha hai."
           </blockquote>
 
+          <div id="audioStatus" class="audio-status" role="status" aria-live="polite">Audio engine ready — tap Test Sound ya Start Roll Call dabao.</div>
+
           <div class="stage-controls">
             <div class="playback-group">
               <button id="rollCallBtn" class="btn btn-primary" type="button">Start Roll Call</button>
+              <button id="testSoundBtn" class="btn btn-secondary" type="button">Test Sound</button>
               <button id="skipBtn" class="btn btn-ghost" type="button" disabled>Skip</button>
               <button id="stopAudioBtn" class="btn btn-ghost" type="button">Stop Audio</button>
             </div>
@@ -188,7 +192,7 @@
 
         <div class="voice-list-head">
           <span>Per-Agent Voice Assignment &amp; Preview</span>
-          <span class="help-inline">Test every voice live</span>
+          <span id="detectedVoicesCount" class="help-inline">Checking browser voices...</span>
         </div>
         <div id="agentVoiceList" class="agent-voice-list"></div>
       </div>

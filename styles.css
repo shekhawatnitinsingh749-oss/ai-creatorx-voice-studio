@@ -328,6 +328,16 @@ code {
   align-items: center;
 }
 
+.audio-status {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--border);
+}
+
 .stage-controls {
   display: flex;
   align-items: center;
@@ -861,6 +871,24 @@ code {
   background: var(--surface-elevated);
   border: 1px solid var(--border);
   border-radius: 10px;
+}
+
+.voice-row > div {
+  min-width: 0;
+}
+
+.voice-row select,
+.voice-row input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 0.78rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 8px;
 }
 
 .voice-row-name {
