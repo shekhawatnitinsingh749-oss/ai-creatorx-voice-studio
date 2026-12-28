@@ -1,4 +1,4 @@
-import { BRAND_CONTEXT } from './agents.js';
+import { BRAND_CONTEXT } from './agents.js?v=20261228a';
 
 function pickLocalSpeakers(text, agents, targetId) {
   const lower = text.toLowerCase();

@@ -1,6 +1,6 @@
-import { loadAllAgents, saveCustomAgent, OPENAI_VOICES, ROLL_CALL_SCRIPT } from './agents.js';
-import { generateTeamReplies } from './ai-brain.js';
-import { VoiceEngine } from './voice-engine.js';
+import { loadAllAgents, saveCustomAgent, OPENAI_VOICES, ROLL_CALL_SCRIPT } from './agents.js?v=20261228a';
+import { generateTeamReplies } from './ai-brain.js?v=20261228a';
+import { VoiceEngine } from './voice-engine.js?v=20261228a';
 
 const SETTINGS_KEY = 'cx_voice_studio_settings_v1';
 const defaultSettings = () => ({
