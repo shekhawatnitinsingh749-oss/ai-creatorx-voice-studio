@@ -4,10 +4,12 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -33,15 +35,19 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
@@ -52,6 +58,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private WebView webView;
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private boolean firstResume = true;
     private Uri selectedVideoUri = null;
     private String selectedVideoName = "";
     private List<Voice> indianVoices = new ArrayList<>();
@@ -96,6 +103,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         setContentView(webView);
         handleIncomingIntent(getIntent());
         webView.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (firstResume) {
+            firstResume = false;
+            return;
+        }
+        // Notify JS when user returns from another social app during Multi-Post Queue
+        if (webView != null) {
+            callJs("window.__onAppResumed && window.__onAppResumed();");
+        }
     }
 
     @Override
@@ -206,6 +226,74 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         callJs("window.__onVideoPicked && window.__onVideoPicked(" + JSONObject.quote(name) + "," + JSONObject.quote(uriStr) + ");");
     }
 
+    private void copyToClipboard(String label, String text) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "Text", text != null ? text : ""));
+        }
+    }
+
+    private List<JSONObject> scanShareTargets() {
+        Map<String, JSONObject> byPkg = new LinkedHashMap<>();
+        PackageManager pm = getPackageManager();
+        String selfPkg = getPackageName();
+        String[] mimes = new String[]{"video/*", "text/plain"};
+
+        for (String mime : mimes) {
+            Intent probe = new Intent(Intent.ACTION_SEND);
+            probe.setType(mime);
+            List<ResolveInfo> resolved;
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    resolved = pm.queryIntentActivities(probe, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY));
+                } else {
+                    resolved = pm.queryIntentActivities(probe, PackageManager.MATCH_DEFAULT_ONLY);
+                }
+            } catch (Exception e) {
+                resolved = Collections.emptyList();
+            }
+
+            for (ResolveInfo ri : resolved) {
+                if (ri == null || ri.activityInfo == null) continue;
+                String pkg = ri.activityInfo.packageName;
+                if (pkg == null || pkg.equals(selfPkg)) continue;
+
+                // Keep clean app label rather than raw share activity name when possible
+                String appLabel;
+                try {
+                    appLabel = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+                } catch (Exception e) {
+                    appLabel = String.valueOf(ri.loadLabel(pm));
+                }
+
+                try {
+                    JSONObject obj = byPkg.get(pkg);
+                    if (obj == null) {
+                        obj = new JSONObject();
+                        obj.put("pkg", pkg);
+                        obj.put("label", appLabel);
+                        obj.put("videoActivity", "");
+                        obj.put("textActivity", "");
+                        obj.put("video", false);
+                        obj.put("text", false);
+                        byPkg.put(pkg, obj);
+                    }
+                    if ("video/*".equals(mime) && !obj.optBoolean("video", false)) {
+                        obj.put("video", true);
+                        obj.put("videoActivity", ri.activityInfo.name);
+                    } else if ("text/plain".equals(mime) && !obj.optBoolean("text", false)) {
+                        obj.put("text", true);
+                        obj.put("textActivity", ri.activityInfo.name);
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        List<JSONObject> list = new ArrayList<>(byPkg.values());
+        list.sort(Comparator.comparing(o -> o.optString("label", "").toLowerCase()));
+        return list;
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -253,6 +341,52 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         @JavascriptInterface
         public boolean isTtsReady() { return ttsReady; }
+
+        @JavascriptInterface
+        public boolean hasVideoSelected() { return selectedVideoUri != null; }
+
+        @JavascriptInterface
+        public String getInstalledShareApps() {
+            JSONArray arr = new JSONArray();
+            for (JSONObject o : scanShareTargets()) {
+                arr.put(o);
+            }
+            return arr.toString();
+        }
+
+        @JavascriptInterface
+        public boolean isAppInstalled(String pkg) {
+            if (pkg == null || pkg.isEmpty()) return false;
+            try {
+                getPackageManager().getPackageInfo(pkg, 0);
+                return true;
+            } catch (Exception e) {
+                return getPackageManager().getLaunchIntentForPackage(pkg) != null;
+            }
+        }
+
+        @JavascriptInterface
+        public void openApp(String pkg, String fallbackUrl) {
+            runOnUiThread(() -> {
+                if (pkg != null && !pkg.isEmpty()) {
+                    try {
+                        Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (launch != null) {
+                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(launch);
+                            return;
+                        }
+                    } catch (Exception ignored) {}
+                }
+                if (fallbackUrl != null && !fallbackUrl.isEmpty()) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)));
+                        return;
+                    } catch (Exception ignored) {}
+                }
+                Toast.makeText(MainActivity.this, "App installed nahi hai aur URL bhi empty hai.", Toast.LENGTH_SHORT).show();
+            });
+        }
 
         @JavascriptInterface
         public void refreshVoices() {
@@ -375,34 +509,50 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface
         public void copyText(String label, String text) {
             runOnUiThread(() -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "Text", text != null ? text : ""));
-                    Toast.makeText(MainActivity.this, "Copied: " + (label != null ? label : "text"), Toast.LENGTH_SHORT).show();
-                }
+                copyToClipboard(label, text);
+                Toast.makeText(MainActivity.this, "Copied: " + (label != null ? label : "text"), Toast.LENGTH_SHORT).show();
             });
         }
 
         @JavascriptInterface
         public void shareToPlatform(String pkg, String label, String caption) {
+            shareMediaToTarget(pkg, "", label, caption, "", false);
+        }
+
+        @JavascriptInterface
+        public void shareMediaToTarget(String pkg, String activity, String label, String caption, String fallbackUrl, boolean textOnly) {
             runOnUiThread(() -> {
-                if (selectedVideoUri == null) {
-                    Toast.makeText(MainActivity.this, "Pehle upar se 1 video select karo!", Toast.LENGTH_LONG).show();
-                    return;
+                boolean sendText = textOnly || (selectedVideoUri == null);
+                if (!textOnly && selectedVideoUri == null) {
+                    Toast.makeText(MainActivity.this, "Video nahi chuna — caption/link share kar rahe hain!", Toast.LENGTH_SHORT).show();
                 }
                 if (caption != null && !caption.isEmpty()) {
-                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("AI CreatorX Caption", caption));
-                    }
+                    copyToClipboard("AI CreatorX Caption", caption);
                 }
+
                 Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                shareIntent.setType("video/*");
-                shareIntent.putExtra(Intent.EXTRA_STREAM, selectedVideoUri);
+                if (!sendText && selectedVideoUri != null) {
+                    shareIntent.setType("video/*");
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, selectedVideoUri);
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } else {
+                    shareIntent.setType("text/plain");
+                }
                 shareIntent.putExtra(Intent.EXTRA_TEXT, caption != null ? caption : "");
-                shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
                 if (pkg != null && !pkg.isEmpty() && !pkg.equals("all")) {
+                    // Try exact share activity first if discovered by scanner
+                    if (activity != null && !activity.isEmpty()) {
+                        try {
+                            shareIntent.setComponent(new ComponentName(pkg, activity));
+                            startActivity(shareIntent);
+                            Toast.makeText(MainActivity.this, label + " khul gaya! Caption copy hai — paste & post!", Toast.LENGTH_LONG).show();
+                            return;
+                        } catch (Exception ignored) {
+                            shareIntent.setComponent(null);
+                        }
+                    }
+                    // Fallback to package-scoped share
                     shareIntent.setPackage(pkg);
                     try {
                         startActivity(shareIntent);
@@ -410,10 +560,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         return;
                     } catch (Exception ignored) {
                         shareIntent.setPackage(null);
-                        Toast.makeText(MainActivity.this, label + " app nahi mila — share menu khol rahe hain!", Toast.LENGTH_SHORT).show();
+                    }
+                    // If app isn't installed and fallbackUrl exists, open official web upload page
+                    if (fallbackUrl != null && !fallbackUrl.isEmpty() && !isAppInstalled(pkg)) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)));
+                            Toast.makeText(MainActivity.this, label + " app nahi mila — web upload page khola! Caption copy hai.", Toast.LENGTH_LONG).show();
+                            return;
+                        } catch (Exception ignored) {}
                     }
                 }
-                startActivity(Intent.createChooser(shareIntent, "Share video to platform"));
+                startActivity(Intent.createChooser(shareIntent, "Share to " + (label != null && !label.isEmpty() ? label : "any app")));
             });
         }
 
@@ -444,7 +601,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         os.write(bytes);
                     }
                     int code = conn.getResponseCode();
-                    java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+                    InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
                     if (is != null) {
                         BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
                         while (br.readLine() != null) {}

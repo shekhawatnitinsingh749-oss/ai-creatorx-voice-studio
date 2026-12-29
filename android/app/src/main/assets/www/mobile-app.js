@@ -1,51 +1,147 @@
 (function () {
   const native = window.AndroidNative || null;
 
-  // Head + 14 Specialist Agents (exact roles requested by user)
+  // Head + 14 Specialist Agents
   const AGENTS = [
     { id: 'head', name: 'Strict Head', role: 'Boss Commander & Hisab', av: '', mono: 'HQ', pitch: 0.92, rate: 1.0, kws: ['head', 'hisab', 'हिसाब', 'report', 'रिपोर्ट', 'status', 'स्टेटस', 'team', 'टीम'] },
     { id: 'zinko', name: 'Zinko', role: 'All-Channel DMs', av: './assets/avatars/zinko.jpg', pitch: 1.2, rate: 1.07, kws: ['zinko', 'जिंको', 'dm', 'डीएम', 'comment', 'कमेंट', 'instagram', 'इंस्टाग्राम', 'इंस्टा', 'insta', 'message', 'मैसेज'] },
     { id: 'katha', name: 'Katha', role: 'Script Writer', av: './assets/avatars/katha.jpg', pitch: 1.15, rate: 1.04, kws: ['katha', 'कथा', 'script', 'स्क्रिप्ट', 'hook', 'हुक', 'story', 'कहानी'] },
     { id: 'rango', name: 'Rango', role: 'Thumbnail Maker', av: './assets/avatars/rango.jpg', pitch: 1.1, rate: 1.03, kws: ['rango', 'रंगो', 'thumbnail', 'थंबनेल', 'थम्बनेल', 'cover', 'कवर', 'poster', 'design'] },
     { id: 'synco', name: 'Synco', role: 'Captions & Edits', av: './assets/avatars/synco.jpg', pitch: 1.01, rate: 1.04, kws: ['synco', 'सिंको', 'caption', 'कैप्शन', 'edit', 'एडिट', 'hashtag', 'video', 'वीडियो', 'reel', 'रील'] },
-    { id: 'vahan', name: 'Vahan', role: 'Upload & Publish', av: '', mono: 'VH', pitch: 0.96, rate: 1.02, kws: ['vahan', 'वाहन', 'upload', 'अपलोड', 'publish', 'पब्लिश', 'post', 'पोस्ट', 'share', 'शेयर', 'bhej', 'भेज'] },
+    { id: 'vahan', name: 'Vahan', role: 'Upload & Publish', av: '', mono: 'VH', pitch: 0.96, rate: 1.02, kws: ['vahan', 'वाहन', 'upload', 'अपलोड', 'publish', 'पब्लिश', 'post', 'पोस्ट', 'share', 'शेयर', 'bhej', 'भेज', 'sharechat', 'शेयरचैट', 'snapchat', 'स्नैपचैट', 'moj', 'josh', 'telegram', 'whatsapp', 'link', 'लिंक', 'connect', 'जोड़ो', 'jodo', 'apps', 'queue'] },
     { id: 'khel', name: 'Khel', role: 'Game Developer', av: '', mono: 'KH', pitch: 1.07, rate: 1.06, kws: ['khel', 'खेल', 'game', 'गेम', 'unity', 'godot', 'canvas', 'play'] },
     { id: 'tarka', name: 'Tarka', role: 'Coding Lead', av: './assets/avatars/tarka.jpg', pitch: 0.9, rate: 1.01, kws: ['tarka', 'तर्क', 'code', 'कोड', 'coding', 'कोडिंग', 'bug', 'बग', 'apk', 'app', 'ऐप', 'website'] },
     { id: 'aaroh', name: 'Aaroh', role: 'YouTube SEO', av: './assets/avatars/aaroh.jpg', pitch: 0.97, rate: 0.99, kws: ['aaroh', 'आरोह', 'youtube', 'यूट्यूब', 'yt', 'shorts', 'kids', 'title', 'seo'] },
     { id: 'numo', name: 'Numo', role: 'Analytics', av: './assets/avatars/numo.jpg', pitch: 0.86, rate: 0.96, kws: ['numo', 'न्यूमो', 'facebook', 'फेसबुक', 'fb', 'analytics', 'views', 'व्यूज', 'stats'] },
-    { id: 'khojo', name: 'Khojo', role: 'Research', av: './assets/avatars/khojo.jpg', pitch: 1.02, rate: 1.0, kws: ['khojo', 'खोजो', 'research', 'रिसर्च', 'compare', 'search', 'snapchat', 'sharechat'] },
+    { id: 'khojo', name: 'Khojo', role: 'Research', av: './assets/avatars/khojo.jpg', pitch: 1.02, rate: 1.0, kws: ['khojo', 'खोजो', 'research', 'रिसर्च', 'compare', 'search', 'linkedin', 'reddit', 'discord', 'tiktok', 'bluesky'] },
     { id: 'niti', name: 'Niti', role: 'Brand Deals', av: './assets/avatars/niti.jpg', pitch: 1.08, rate: 0.97, kws: ['niti', 'नीति', 'deal', 'डील', 'brand', 'ब्रांड', 'collab', 'price', 'rate'] },
     { id: 'sutra', name: 'Sutra', role: 'Day Planner', av: './assets/avatars/sutra.jpg', pitch: 1.13, rate: 0.98, kws: ['sutra', 'सूत्र', 'plan', 'प्लान', 'schedule', 'टाइम', 'aaj', 'आज'] },
     { id: 'sikka', name: 'Sikka', role: 'INR Expenses', av: './assets/avatars/sikka.jpg', pitch: 1.09, rate: 1.0, kws: ['sikka', 'सिक्का', 'expense', 'खर्चा', 'budget', 'बजट', 'paisa', 'पैसा'] },
     { id: 'bodhi', name: 'Bodhi', role: 'Study Coach', av: './assets/avatars/bodhi.jpg', pitch: 0.94, rate: 0.95, kws: ['bodhi', 'बोधी', 'study', 'पढ़ाई', 'quiz', 'notes', 'exam'] }
   ];
 
+  // 38 Pre-loaded World + Indian Social Platforms (Zero fake OAuth URLs!)
+  const DEFAULT_SOCIALS = [
+    // India & Short Video
+    { id: 'instagram', name: 'Instagram', badge: 'IG', cat: 'india', pkg: 'com.instagram.android', handle: '@aicreatorxofficial', url: 'https://www.instagram.com/aicreatorxofficial/', apiLive: true, linked: true, oauthUrl: '' },
+    { id: 'youtube_main', name: 'YouTube (AICreatorX)', badge: 'YT', cat: 'india', pkg: 'com.google.android.youtube', handle: '@aicreatorx.official', url: 'https://studio.youtube.com/', apiLive: true, linked: true, oauthUrl: '' },
+    { id: 'youtube_kids', name: 'YouTube (Kids World)', badge: 'KW', cat: 'india', pkg: 'com.google.android.youtube', handle: 'Kids World (Separate)', url: 'https://studio.youtube.com/', apiLive: false, linked: false, separate: true, oauthUrl: 'https://mcp.zapier.com/api/v1/connect-auth/YouTubeV4CLIAPI?accountId=29078696' },
+    { id: 'facebook', name: 'Facebook Page', badge: 'FB', cat: 'india', pkg: 'com.facebook.katana', handle: 'AI CreatorX', url: 'https://www.facebook.com/', apiLive: false, linked: false, oauthUrl: 'https://mcp.zapier.com/api/v1/connect-auth/FacebookV2CLIAPI?accountId=29078696' },
+    { id: 'sharechat', name: 'ShareChat', badge: 'SC', cat: 'india', pkg: 'in.mohalla.sharechat', handle: '', url: 'https://sharechat.com/', apiLive: false, linked: false },
+    { id: 'moj', name: 'Moj', badge: 'MJ', cat: 'india', pkg: 'in.mohalla.video', handle: '', url: 'https://mojapp.in/', apiLive: false, linked: false },
+    { id: 'josh', name: 'Josh', badge: 'JS', cat: 'india', pkg: 'com.eterno.shortvideos', handle: '', url: 'https://myjosh.in/', apiLive: false, linked: false },
+    { id: 'chingari', name: 'Chingari', badge: 'CH', cat: 'india', pkg: 'io.chingari.app', handle: '', url: 'https://chingari.io/', apiLive: false, linked: false },
+    { id: 'hipi', name: 'Hipi', badge: 'HP', cat: 'india', pkg: 'com.zee5.hipi', handle: '', url: 'https://www.hipi.co.in/', apiLive: false, linked: false },
+    { id: 'snapchat', name: 'Snapchat', badge: 'SN', cat: 'india', pkg: 'com.snapchat.android', handle: '', url: 'https://www.snapchat.com/', apiLive: false, linked: false },
+    // Global Social & Video
+    { id: 'pinterest', name: 'Pinterest', badge: 'PN', cat: 'global', pkg: 'com.pinterest', handle: '', url: 'https://www.pinterest.com/pin-creation-tool/', apiLive: false, linked: false, oauthUrl: 'https://mcp.zapier.com/api/v1/connect-auth/PinterestCLIAPI?accountId=29078696' },
+    { id: 'x', name: 'X (Twitter)', badge: 'X', cat: 'global', pkg: 'com.twitter.android', handle: '', url: 'https://x.com/compose/post', apiLive: false, linked: false },
+    { id: 'threads', name: 'Threads', badge: 'TH', cat: 'global', pkg: 'com.instagram.barcelona', handle: '', url: 'https://www.threads.net/', apiLive: false, linked: false },
+    { id: 'linkedin', name: 'LinkedIn', badge: 'IN', cat: 'global', pkg: 'com.linkedin.android', handle: '', url: 'https://www.linkedin.com/feed/', apiLive: false, linked: false },
+    { id: 'tiktok', name: 'TikTok', badge: 'TT', cat: 'global', pkg: 'com.zhiliaoapp.musically', handle: '', url: 'https://www.tiktok.com/upload', apiLive: false, linked: false },
+    { id: 'reddit', name: 'Reddit', badge: 'RD', cat: 'global', pkg: 'com.reddit.frontpage', handle: '', url: 'https://www.reddit.com/submit', apiLive: false, linked: false },
+    { id: 'discord', name: 'Discord', badge: 'DC', cat: 'global', pkg: 'com.discord', handle: '', url: 'https://discord.com/app', apiLive: false, linked: false },
+    { id: 'bluesky', name: 'Bluesky', badge: 'BS', cat: 'global', pkg: 'xyz.blueskyweb.app', handle: '', url: 'https://bsky.app/', apiLive: false, linked: false },
+    { id: 'mastodon', name: 'Mastodon', badge: 'MD', cat: 'global', pkg: 'org.joinmastodon.android', handle: '', url: 'https://mastodon.social/', apiLive: false, linked: false },
+    { id: 'tumblr', name: 'Tumblr', badge: 'TB', cat: 'global', pkg: 'com.tumblr', handle: '', url: 'https://www.tumblr.com/new', apiLive: false, linked: false },
+    { id: 'twitch', name: 'Twitch', badge: 'TW', cat: 'global', pkg: 'tv.twitch.android.app', handle: '', url: 'https://dashboard.twitch.tv/', apiLive: false, linked: false },
+    { id: 'kick', name: 'Kick', badge: 'KK', cat: 'global', pkg: '', handle: '', url: 'https://kick.com/', apiLive: false, linked: false },
+    { id: 'rumble', name: 'Rumble', badge: 'RM', cat: 'global', pkg: 'com.rumble.battles', handle: '', url: 'https://rumble.com/upload.php', apiLive: false, linked: false },
+    { id: 'dailymotion', name: 'Dailymotion', badge: 'DM', cat: 'global', pkg: 'com.dailymotion.dailymotion', handle: '', url: 'https://www.dailymotion.com/studio', apiLive: false, linked: false },
+    { id: 'vimeo', name: 'Vimeo', badge: 'VM', cat: 'global', pkg: 'com.vimeo.android.videoapp', handle: '', url: 'https://vimeo.com/upload', apiLive: false, linked: false },
+    { id: 'kwai', name: 'Kwai', badge: 'KW', cat: 'global', pkg: 'com.kwai.video', handle: '', url: 'https://www.kwai.com/', apiLive: false, linked: false },
+    { id: 'likee', name: 'Likee', badge: 'LK', cat: 'global', pkg: 'video.like', handle: '', url: 'https://likee.video/', apiLive: false, linked: false },
+    { id: 'vk', name: 'VK', badge: 'VK', cat: 'global', pkg: 'com.vkontakte.android', handle: '', url: 'https://vk.com/', apiLive: false, linked: false },
+    { id: 'bilibili', name: 'Bilibili', badge: 'BL', cat: 'global', pkg: '', handle: '', url: 'https://www.bilibili.com/', apiLive: false, linked: false },
+    // Messaging & Writing
+    { id: 'whatsapp', name: 'WhatsApp', badge: 'WA', cat: 'messaging', pkg: 'com.whatsapp', handle: '', url: 'https://web.whatsapp.com/', apiLive: false, linked: false },
+    { id: 'whatsapp_biz', name: 'WhatsApp Business', badge: 'WB', cat: 'messaging', pkg: 'com.whatsapp.w4b', handle: '', url: 'https://business.whatsapp.com/', apiLive: false, linked: false },
+    { id: 'telegram', name: 'Telegram', badge: 'TG', cat: 'messaging', pkg: 'org.telegram.messenger', handle: '', url: 'https://web.telegram.org/', apiLive: false, linked: false },
+    { id: 'signal', name: 'Signal', badge: 'SG', cat: 'messaging', pkg: 'org.thoughtcrime.securesms', handle: '', url: 'https://signal.org/', apiLive: false, linked: false },
+    { id: 'viber', name: 'Viber', badge: 'VB', cat: 'messaging', pkg: 'com.viber.voip', handle: '', url: 'https://www.viber.com/', apiLive: false, linked: false },
+    { id: 'line', name: 'LINE', badge: 'LN', cat: 'messaging', pkg: 'jp.naver.line.android', handle: '', url: 'https://line.me/', apiLive: false, linked: false },
+    { id: 'medium', name: 'Medium', badge: 'ME', cat: 'messaging', pkg: 'com.medium.reader', handle: '', url: 'https://medium.com/new-story', apiLive: false, linked: false },
+    { id: 'substack', name: 'Substack', badge: 'SS', cat: 'messaging', pkg: '', handle: '', url: 'https://substack.com/', apiLive: false, linked: false },
+    { id: 'quora', name: 'Quora', badge: 'QR', cat: 'messaging', pkg: 'com.quora.android', handle: '', url: 'https://www.quora.com/', apiLive: false, linked: false }
+  ];
+
   const DEFAULT_LEDGER = [
     { id: 't1', agent: 'zinko', title: 'Instagram Reel live (@aicreatorxofficial) — DM link confirmation pending', status: 'Draft Ready', time: 'Today' },
     { id: 't2', agent: 'vahan', title: 'YouTube Short V2 voiced published (ByJZqqeOusQ)', status: 'Done', time: 'Today' },
     { id: 't3', agent: 'rango', title: 'V2 9:16 + 16:9 viral thumbnails built & saved', status: 'Done', time: 'Today' },
-    { id: 't4', agent: 'numo', title: 'Connect Facebook Pages & Pinterest in Publish tab', status: 'Draft Ready', time: 'Pending Auth' }
+    { id: 't4', agent: 'vahan', title: 'Links tab mein ShareChat, Snapchat & phone apps scan karo', status: 'Draft Ready', time: 'Next' }
   ];
+
+  function loadJson(k, fallback) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed || fallback;
+    } catch { return fallback; }
+  }
 
   let targetAgent = 'all';
   let speakQueue = [];
   let speaking = false;
   let installedVoices = [];
+  let scannedApps = [];
+  let activeFilter = 'all';
   let settings = loadJson('cx_v2_settings', {});
-  let ledger = loadJson('cx_v2_ledger', DEFAULT_LEDGER);
+  let ledger = loadJson('cx_v3_ledger', loadJson('cx_v2_ledger', DEFAULT_LEDGER));
+  let socials = mergeDefaultSocials(loadJson('cx_v3_socials', []));
+  let selectedTargets = new Set(loadJson('cx_v3_queue_sel', ['instagram', 'youtube_main', 'sharechat', 'snapchat']));
+  let activeQueue = [];
+  let queueIdx = 0;
 
-  function loadJson(k, fallback) {
-    try { return JSON.parse(localStorage.getItem(k) || '') || fallback; } catch { return fallback; }
+  function mergeDefaultSocials(saved) {
+    const out = [];
+    const seen = new Set();
+    const savedMap = new Map((Array.isArray(saved) ? saved : []).map(s => [s.id, s]));
+    DEFAULT_SOCIALS.forEach(def => {
+      const prev = savedMap.get(def.id);
+      if (prev) {
+        out.push({
+          ...def,
+          ...prev,
+          oauthUrl: def.oauthUrl || prev.oauthUrl || '',
+          apiLive: def.apiLive || !!prev.apiLive
+        });
+      } else {
+        out.push({ ...def, installed: false, videoActivity: '', textActivity: '', hookUrl: '' });
+      }
+      seen.add(def.id);
+    });
+    (Array.isArray(saved) ? saved : []).forEach(s => {
+      if (s && s.id && !seen.has(s.id)) out.push(s);
+    });
+    return out;
   }
+
   function saveSettings() { localStorage.setItem('cx_v2_settings', JSON.stringify(settings)); }
-  function saveLedger() { localStorage.setItem('cx_v2_ledger', JSON.stringify(ledger)); renderLedger(); }
+  function saveLedger() { localStorage.setItem('cx_v3_ledger', JSON.stringify(ledger)); renderLedger(); }
+  function saveSocials() {
+    localStorage.setItem('cx_v3_socials', JSON.stringify(socials));
+    renderSocialHub();
+    renderQueueTargets();
+    renderLedger();
+  }
+  function saveQueueSel() {
+    localStorage.setItem('cx_v3_queue_sel', JSON.stringify(Array.from(selectedTargets)));
+  }
 
   function toast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.remove('hidden');
     clearTimeout(window._cxToast);
-    window._cxToast = setTimeout(() => t.classList.add('hidden'), 2400);
+    window._cxToast = setTimeout(() => t.classList.add('hidden'), 2600);
+  }
+
+  function makeBadge(name) {
+    const words = String(name || 'AP').trim().split(/\s+/);
+    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+    return words[0].slice(0, 2).toUpperCase();
   }
 
   // ---------- NAVIGATION ----------
@@ -53,34 +149,36 @@
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
     if (name === 'create') renderThumb();
+    if (name === 'links') renderSocialHub();
+    if (name === 'publish') renderQueueTargets();
   }
   document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => goTab(btn.dataset.tab)));
+  document.getElementById('jumpLinksBtn').addEventListener('click', () => goTab('links'));
 
-  // ---------- HEAD ACCOUNTABILITY LEDGER ("SABKA HISAB") ----------
+  // ---------- HEAD ACCOUNTABILITY LEDGER ----------
   function addTask(agentId, title, status = 'Draft Ready') {
-    const item = {
+    ledger.unshift({
       id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
       agent: agentId,
       title,
       status,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-    ledger.unshift(item);
-    if (ledger.length > 40) ledger = ledger.slice(0, 40);
+    });
+    if (ledger.length > 50) ledger = ledger.slice(0, 50);
     saveLedger();
   }
 
   function renderLedger() {
     const done = ledger.filter(x => x.status === 'Done').length;
-    const draft = ledger.length - done;
+    const linkedCount = socials.filter(s => s.linked).length;
     document.getElementById('kpiTotal').textContent = ledger.length;
     document.getElementById('kpiDone').textContent = done;
-    document.getElementById('kpiDraft').textContent = draft;
+    document.getElementById('kpiLinked').textContent = linkedCount;
     document.getElementById('kpiAgents').textContent = AGENTS.length - 1;
 
     const list = document.getElementById('ledgerList');
     if (!ledger.length) {
-      list.innerHTML = '<div class="card-desc">Abhi koi task nahi — upar se assign karo!</div>';
+      list.textContent = 'Abhi koi task nahi — upar se assign karo!';
       return;
     }
     list.innerHTML = '';
@@ -88,31 +186,44 @@
       const a = AGENTS.find(x => x.id === item.agent) || AGENTS[0];
       const div = document.createElement('div');
       div.className = 'ledger-item';
-      div.innerHTML = `
-        <div class="ledger-top">
-          <strong></strong>
-          <span class="status-pill ${item.status === 'Done' ? 'done' : ''}"></span>
-        </div>
-        <div class="ledger-desc"></div>
-        <div class="ledger-foot">
-          <span></span>
-          <div class="ledger-btns">
-            <button type="button" class="mini-btn" data-act="toggle">${item.status === 'Done' ? 'Reopen' : 'Mark Done'}</button>
-            <button type="button" class="mini-btn" data-act="del">Del</button>
-          </div>
-        </div>`;
-      div.querySelector('strong').textContent = `${a.name} (${a.role})`;
-      div.querySelector('.status-pill').textContent = item.status;
-      div.querySelector('.ledger-desc').textContent = item.title;
-      div.querySelector('.ledger-foot span').textContent = item.time;
-      div.querySelector('[data-act="toggle"]').addEventListener('click', () => {
+
+      const top = document.createElement('div');
+      top.className = 'ledger-top';
+      const strong = document.createElement('strong');
+      strong.textContent = `${a.name} (${a.role})`;
+      const pill = document.createElement('span');
+      pill.className = 'status-pill' + (item.status === 'Done' ? ' done' : '');
+      pill.textContent = item.status;
+      top.appendChild(strong); top.appendChild(pill);
+
+      const desc = document.createElement('div');
+      desc.className = 'ledger-desc';
+      desc.textContent = item.title;
+
+      const foot = document.createElement('div');
+      foot.className = 'ledger-foot';
+      const timeSpan = document.createElement('span');
+      timeSpan.textContent = item.time;
+      const btns = document.createElement('div');
+      btns.className = 'ledger-btns';
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button'; toggleBtn.className = 'mini-btn';
+      toggleBtn.textContent = item.status === 'Done' ? 'Reopen' : 'Mark Done';
+      toggleBtn.addEventListener('click', () => {
         item.status = item.status === 'Done' ? 'Draft Ready' : 'Done';
         saveLedger();
       });
-      div.querySelector('[data-act="del"]').addEventListener('click', () => {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'mini-btn'; delBtn.textContent = 'Del';
+      delBtn.addEventListener('click', () => {
         ledger = ledger.filter(x => x.id !== item.id);
         saveLedger();
       });
+      btns.appendChild(toggleBtn); btns.appendChild(delBtn);
+      foot.appendChild(timeSpan); foot.appendChild(btns);
+
+      div.appendChild(top); div.appendChild(desc); div.appendChild(foot);
       list.appendChild(div);
     });
   }
@@ -120,7 +231,9 @@
   function buildHisabSpeech() {
     const done = ledger.filter(x => x.status === 'Done').length;
     const draft = ledger.length - done;
-    return `Boss, Strict Head report! Total ${ledger.length} tasks hain — ${done} complete aur ${draft} draft ya approval par pending hain. Instagram aur YouTube AICreatorX live hain. Facebook, Pinterest aur Kids World aapke one-time login ka wait kar rahe hain.`;
+    const linked = socials.filter(s => s.linked).length;
+    const installed = socials.filter(s => s.installed).length;
+    return `Boss, Strict Head report! Total ${ledger.length} tasks hain — ${done} complete aur ${draft} draft par pending. Abhi ${linked} social apps linked hain aur phone par ${installed} apps detected hain. Links tab se koi bhi naya app jodo aur Post tab se 1-video queue chalao!`;
   }
 
   document.getElementById('assignAddBtn').addEventListener('click', () => {
@@ -133,20 +246,499 @@
     toast(`Assigned to ${a.name}!`);
     playQueue([{ id: a.id, text: `Roger Boss! Task note kar liya: ${txt}` }]);
   });
-
   document.getElementById('headSpeakBtn').addEventListener('click', () => {
-    goTab('squad');
-    playQueue([{ id: 'head', text: buildHisabSpeech() }]);
+    goTab('squad'); playQueue([{ id: 'head', text: buildHisabSpeech() }]);
   });
   document.getElementById('quickHisabBtn').addEventListener('click', () => {
-    goTab('hq');
-    playQueue([{ id: 'head', text: buildHisabSpeech() }]);
+    goTab('hq'); playQueue([{ id: 'head', text: buildHisabSpeech() }]);
   });
   document.getElementById('exportLedgerBtn').addEventListener('click', () => {
     const summary = 'AI CreatorX Head Ledger:\n' + ledger.map(x => `[${x.status}] ${x.agent.toUpperCase()}: ${x.title}`).join('\n');
-    if (native && native.copyText) native.copyText('Head Hisab', summary);
-    else navigator.clipboard?.writeText(summary);
-    toast('Full hisab copied!');
+    copyAny('Head Hisab', summary);
+  });
+
+  function copyAny(label, text) {
+    if (native && native.copyText) native.copyText(label, text);
+    else navigator.clipboard?.writeText(text).catch(() => {});
+    toast('Copied: ' + label);
+  }
+
+  // ---------- UNIVERSAL SOCIAL HUB ("DUNIYA KE SARE APPS") ----------
+  function scanPhoneApps(silent) {
+    if (!native || !native.getInstalledShareApps) {
+      document.getElementById('scanStatusLine').textContent = 'Browser preview mode — install APK on Android to auto-scan every installed app.';
+      if (!silent) toast('Auto-scan works inside the Android APK.');
+      return;
+    }
+    try {
+      const raw = native.getInstalledShareApps();
+      const list = JSON.parse(raw || '[]');
+      scannedApps = Array.isArray(list) ? list : [];
+
+      const byPkg = new Map(scannedApps.map(a => [a.pkg, a]));
+      // Update existing directory entries
+      socials.forEach(s => {
+        if (s.pkg && byPkg.has(s.pkg)) {
+          const hit = byPkg.get(s.pkg);
+          s.installed = true;
+          s.videoActivity = hit.videoActivity || '';
+          s.textActivity = hit.textActivity || '';
+        } else if (s.pkg && native.isAppInstalled) {
+          s.installed = !!native.isAppInstalled(s.pkg);
+        }
+      });
+
+      // Auto-import any OTHER installed video/social app on phone that isn't in directory yet
+      const knownPkgs = new Set(socials.filter(s => s.pkg).map(s => s.pkg));
+      let added = 0;
+      const skipNoise = ['com.android.bluetooth', 'com.google.android.gms', 'com.android.mms', 'com.google.android.apps.docs', 'com.google.android.gm', 'com.android.nfc', 'com.google.android.apps.nbu.files'];
+      scannedApps.forEach(app => {
+        if (!app.pkg || knownPkgs.has(app.pkg)) return;
+        if (!app.video) return; // keep list relevant to video/social sharing; text-only still available in picker dropdown!
+        if (skipNoise.some(n => app.pkg.startsWith(n))) return;
+        socials.push({
+          id: 'pkg_' + app.pkg.replace(/[^a-zA-Z0-9]/g, '_'),
+          name: app.label || app.pkg,
+          badge: makeBadge(app.label || app.pkg),
+          cat: 'custom',
+          pkg: app.pkg,
+          handle: '',
+          url: '',
+          hookUrl: '',
+          apiLive: false,
+          linked: false,
+          installed: true,
+          videoActivity: app.videoActivity || '',
+          textActivity: app.textActivity || '',
+          isScanned: true
+        });
+        knownPkgs.add(app.pkg);
+        added++;
+      });
+
+      // Populate picker dropdown inside "+ Add Any App"
+      const picker = document.getElementById('scannedPicker');
+      picker.innerHTML = '';
+      const defOpt = document.createElement('option');
+      defOpt.value = ''; defOpt.textContent = `-- Pick from ${scannedApps.length} installed share apps --`;
+      picker.appendChild(defOpt);
+      scannedApps.forEach(app => {
+        const opt = document.createElement('option');
+        opt.value = app.pkg;
+        opt.textContent = `${app.label} (${app.video ? 'video' : 'text'})`;
+        opt.dataset.label = app.label;
+        picker.appendChild(opt);
+      });
+
+      const installedNow = socials.filter(s => s.installed).length;
+      document.getElementById('scanStatusLine').textContent = `Scanned ${scannedApps.length} phone share apps · ${installedNow} matched/ready · +${added} new video apps added!`;
+      saveSocials();
+      if (!silent) toast(`Scan done! ${installedNow} apps ready on phone.`);
+    } catch (e) {
+      document.getElementById('scanStatusLine').textContent = 'Scan error: ' + e.message;
+    }
+  }
+
+  document.getElementById('scanAppsBtn').addEventListener('click', () => scanPhoneApps(false));
+  document.getElementById('scannedPicker').addEventListener('change', (e) => {
+    const pkg = e.target.value;
+    if (!pkg) return;
+    const opt = e.target.options[e.target.selectedIndex];
+    document.getElementById('socPkgIn').value = pkg;
+    if (!document.getElementById('socNameIn').value.trim()) {
+      document.getElementById('socNameIn').value = opt.dataset.label || pkg;
+    }
+  });
+
+  function openSocialEditor(item) {
+    const card = document.getElementById('addSocialCard');
+    card.classList.remove('hidden');
+    if (item) {
+      document.getElementById('addSocialHeading').textContent = 'Edit / Link: ' + item.name;
+      document.getElementById('editSocialId').value = item.id;
+      document.getElementById('socNameIn').value = item.name || '';
+      document.getElementById('socCatIn').value = item.cat || 'custom';
+      document.getElementById('socHandleIn').value = item.handle || '';
+      document.getElementById('socPkgIn').value = item.pkg || '';
+      document.getElementById('socUrlIn').value = item.url || '';
+      document.getElementById('socHookIn').value = item.hookUrl || '';
+      document.getElementById('socSeparateIn').checked = !!item.separate;
+    } else {
+      document.getElementById('addSocialHeading').textContent = 'Add / Link Any Social Platform in the World';
+      document.getElementById('editSocialId').value = '';
+      document.getElementById('socNameIn').value = '';
+      document.getElementById('socCatIn').value = 'custom';
+      document.getElementById('socHandleIn').value = '';
+      document.getElementById('socPkgIn').value = '';
+      document.getElementById('socUrlIn').value = '';
+      document.getElementById('socHookIn').value = '';
+      document.getElementById('socSeparateIn').checked = false;
+    }
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  document.getElementById('toggleAddSocialBtn').addEventListener('click', () => {
+    const card = document.getElementById('addSocialCard');
+    if (!card.classList.contains('hidden') && !document.getElementById('editSocialId').value) {
+      card.classList.add('hidden');
+    } else {
+      openSocialEditor(null);
+    }
+  });
+  document.getElementById('cancelSocialBtn').addEventListener('click', () => {
+    document.getElementById('addSocialCard').classList.add('hidden');
+  });
+
+  document.getElementById('saveSocialBtn').addEventListener('click', () => {
+    const editId = document.getElementById('editSocialId').value.trim();
+    const name = document.getElementById('socNameIn').value.trim();
+    if (!name) { toast('Platform ka naam daalo!'); return; }
+    const cat = document.getElementById('socCatIn').value;
+    const handle = document.getElementById('socHandleIn').value.trim();
+    const pkg = document.getElementById('socPkgIn').value.trim();
+    const url = document.getElementById('socUrlIn').value.trim();
+    const hookUrl = document.getElementById('socHookIn').value.trim();
+    const separate = document.getElementById('socSeparateIn').checked;
+    const installed = (native && native.isAppInstalled && pkg) ? !!native.isAppInstalled(pkg) : false;
+
+    if (editId) {
+      const idx = socials.findIndex(s => s.id === editId);
+      if (idx >= 0) {
+        socials[idx] = { ...socials[idx], name, badge: makeBadge(name), cat, handle, pkg, url, hookUrl, separate, linked: true, installed: socials[idx].installed || installed };
+        selectedTargets.add(editId);
+      }
+    } else {
+      const newId = 'custom_' + Date.now();
+      socials.unshift({
+        id: newId, name, badge: makeBadge(name), cat, handle, pkg, url, hookUrl, separate,
+        apiLive: false, linked: true, installed, videoActivity: '', textActivity: ''
+      });
+      selectedTargets.add(newId);
+    }
+    saveQueueSel();
+    saveSocials();
+    document.getElementById('addSocialCard').classList.add('hidden');
+    addTask('vahan', `Linked platform: ${name}${handle ? ' (' + handle + ')' : ''}`, 'Done');
+    toast(`${name} linked & ready!`);
+  });
+
+  document.getElementById('exportLinksBtn').addEventListener('click', () => {
+    const linked = socials.filter(s => s.linked || s.installed);
+    const lines = linked.map(s => `[${s.linked ? 'LINKED' : 'ON PHONE'}] ${s.name}${s.handle ? ' ' + s.handle : ''}${s.pkg ? ' (' + s.pkg + ')' : ''}${s.url ? ' -> ' + s.url : ''}`);
+    copyAny('Social Links', 'AI CreatorX Connected Socials:\n' + lines.join('\n'));
+  });
+
+  document.querySelectorAll('#socFilters .filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      activeFilter = pill.dataset.filter;
+      document.querySelectorAll('#socFilters .filter-pill').forEach(p => p.classList.toggle('active', p === pill));
+      renderSocialHub();
+    });
+  });
+  document.getElementById('socSearch').addEventListener('input', renderSocialHub);
+
+  function renderSocialHub() {
+    const linkedCount = socials.filter(s => s.linked).length;
+    const instCount = socials.filter(s => s.installed).length;
+    const apiCount = socials.filter(s => s.apiLive).length;
+    document.getElementById('socLinkedCount').textContent = linkedCount;
+    document.getElementById('socInstalledCount').textContent = instCount;
+    document.getElementById('socTotalCount').textContent = socials.length;
+    document.getElementById('socApiCount').textContent = apiCount;
+
+    const q = (document.getElementById('socSearch').value || '').trim().toLowerCase();
+    const filtered = socials.filter(s => {
+      if (activeFilter === 'linked' && !s.linked) return false;
+      if (activeFilter === 'installed' && !s.installed) return false;
+      if (['india', 'global', 'messaging', 'custom'].includes(activeFilter) && s.cat !== activeFilter) return false;
+      if (q && !(`${s.name} ${s.handle || ''} ${s.pkg || ''} ${s.cat || ''}`.toLowerCase().includes(q))) return false;
+      return true;
+    }).sort((a, b) => {
+      const sa = (a.apiLive ? 4 : 0) + (a.linked ? 2 : 0) + (a.installed ? 1 : 0);
+      const sb = (b.apiLive ? 4 : 0) + (b.linked ? 2 : 0) + (b.installed ? 1 : 0);
+      return sb - sa;
+    });
+
+    const list = document.getElementById('socialList');
+    list.innerHTML = '';
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'card-desc';
+      empty.textContent = 'Koi match nahi mila — upar "+ Add Any App" dabao aur kisi bhi app/website ko jodo!';
+      list.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'social-item' + (s.linked ? ' linked' : '') + (s.separate ? ' separate' : '');
+
+      const top = document.createElement('div');
+      top.className = 'social-top';
+
+      const idWrap = document.createElement('div');
+      idWrap.className = 'social-id';
+      const badge = document.createElement('div');
+      badge.className = 'soc-badge';
+      badge.textContent = s.badge || makeBadge(s.name);
+      const txt = document.createElement('div');
+      const nm = document.createElement('span');
+      nm.className = 'social-name';
+      nm.textContent = s.name;
+      const meta = document.createElement('span');
+      meta.className = 'social-meta';
+      meta.textContent = [s.handle || 'Tap Edit to add @handle', s.pkg || (s.url ? 'Web platform' : '')].filter(Boolean).join(' · ');
+      txt.appendChild(nm); txt.appendChild(meta);
+      idWrap.appendChild(badge); idWrap.appendChild(txt);
+
+      const pills = document.createElement('div');
+      pills.className = 'social-pills';
+      if (s.separate) {
+        const p = document.createElement('span'); p.className = 'status-pill danger'; p.textContent = 'Separate'; pills.appendChild(p);
+      }
+      if (s.apiLive) {
+        const p = document.createElement('span'); p.className = 'status-pill done'; p.textContent = 'API Live'; pills.appendChild(p);
+      } else if (s.linked) {
+        const p = document.createElement('span'); p.className = 'status-pill done'; p.textContent = 'Linked'; pills.appendChild(p);
+      }
+      if (s.installed) {
+        const p = document.createElement('span'); p.className = 'status-pill installed'; p.textContent = 'On Phone'; pills.appendChild(p);
+      }
+      top.appendChild(idWrap); top.appendChild(pills);
+
+      const actions = document.createElement('div');
+      actions.className = 'social-actions';
+
+      const linkBtn = document.createElement('button');
+      linkBtn.type = 'button'; linkBtn.className = 'mini-btn ' + (s.linked ? 'live' : 'accent');
+      linkBtn.textContent = s.linked ? 'Linked ✓' : 'Link';
+      linkBtn.addEventListener('click', () => {
+        s.linked = !s.linked;
+        if (s.linked) selectedTargets.add(s.id);
+        saveQueueSel();
+        saveSocials();
+        toast(s.linked ? `${s.name} linked!` : `${s.name} unlinked.`);
+      });
+      actions.appendChild(linkBtn);
+
+      const postBtn = document.createElement('button');
+      postBtn.type = 'button'; postBtn.className = 'mini-btn accent';
+      postBtn.textContent = 'Post Now';
+      postBtn.addEventListener('click', () => dispatchToPlatform(s));
+      actions.appendChild(postBtn);
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button'; openBtn.className = 'mini-btn';
+      openBtn.textContent = 'Open';
+      openBtn.addEventListener('click', () => {
+        if (native && native.openApp) native.openApp(s.pkg || '', s.url || '');
+        else if (s.url) window.open(s.url, '_blank');
+        else toast('URL set nahi hai — Edit mein add karo.');
+      });
+      actions.appendChild(openBtn);
+
+      if (s.oauthUrl) {
+        const oaBtn = document.createElement('button');
+        oaBtn.type = 'button'; oaBtn.className = 'mini-btn accent';
+        oaBtn.textContent = 'OAuth';
+        oaBtn.addEventListener('click', () => openExternal(s.oauthUrl));
+        actions.appendChild(oaBtn);
+      }
+
+      if (s.hookUrl) {
+        const whBtn = document.createElement('button');
+        whBtn.type = 'button'; whBtn.className = 'mini-btn live';
+        whBtn.textContent = 'Webhook';
+        whBtn.addEventListener('click', () => firePlatformWebhook(s));
+        actions.appendChild(whBtn);
+      }
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button'; editBtn.className = 'mini-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => openSocialEditor(s));
+      actions.appendChild(editBtn);
+
+      if (String(s.id).startsWith('custom_') || s.isScanned) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'mini-btn';
+        delBtn.textContent = 'Del';
+        delBtn.addEventListener('click', () => {
+          socials = socials.filter(x => x.id !== s.id);
+          selectedTargets.delete(s.id);
+          saveQueueSel();
+          saveSocials();
+        });
+        actions.appendChild(delBtn);
+      }
+
+      card.appendChild(top); card.appendChild(actions);
+      list.appendChild(card);
+    });
+  }
+
+  // ---------- PLATFORM-AWARE CAPTION ADAPTER & DISPATCH ----------
+  function adaptCaption(s) {
+    const title = document.getElementById('postTitle').value.trim();
+    const base = document.getElementById('postCaption').value.trim();
+    const auto = document.getElementById('autoAdaptCap').checked;
+    if (!auto) return (s.id.startsWith('youtube') && title) ? `${title}\n\n${base}` : base;
+
+    if (s.id.startsWith('youtube')) return `${title}\n\n${base}\n\nSubscribe: @aicreatorx.official`;
+    if (s.id === 'x') {
+      const compact = `${title}\n${base}`.replace(/\s+/g, ' ').trim();
+      return compact.length > 275 ? compact.slice(0, 272) + '...' : compact;
+    }
+    if (['sharechat', 'moj', 'josh', 'chingari', 'hipi'].includes(s.id)) {
+      return `${title}\n${base}\n#HindiTech #ShareChatIndia #DesiCreator`;
+    }
+    if (s.id === 'snapchat') return `${title} — ${base.slice(0, 90)}`;
+    if (s.id === 'linkedin') return `${title}\n\n${base.replace(/#\w+/g, '').trim()}\n\n#AI #Productivity #CreatorEconomy #AICreatorX`;
+    if (['reddit', 'medium', 'substack', 'quora', 'pinterest'].includes(s.id)) return `${title}\n\n${base}`;
+    return base;
+  }
+
+  function dispatchToPlatform(s) {
+    if (s.separate) {
+      toast('Warning: Separate/Kids account! Check content before posting.');
+    }
+    const text = adaptCaption(s);
+    const textOnly = document.getElementById('textOnlyMode').checked;
+    const act = textOnly ? (s.textActivity || '') : (s.videoActivity || '');
+    if (native && native.shareMediaToTarget) {
+      native.shareMediaToTarget(s.pkg || '', act, s.name, text, s.url || '', textOnly);
+    } else if (native && native.shareToPlatform) {
+      native.shareToPlatform(s.pkg || 'all', s.name, text);
+    } else {
+      copyAny(s.name + ' caption', text);
+      if (s.url) window.open(s.url, '_blank');
+      else toast('Install APK to share directly into ' + s.name);
+    }
+  }
+
+  function firePlatformWebhook(s) {
+    if (!s.hookUrl) return;
+    const payload = JSON.stringify({
+      brand: 'AI CreatorX',
+      platform: s.name,
+      handle: s.handle || '',
+      title: document.getElementById('postTitle').value.trim(),
+      caption: adaptCaption(s),
+      videoUrl: document.getElementById('publicVideoUrl').value.trim(),
+      timestamp: new Date().toISOString()
+    });
+    if (native && native.triggerWebhook) native.triggerWebhook(s.hookUrl, payload);
+    toast('Webhook fired for ' + s.name + '!');
+  }
+
+  // ---------- VAHAN MULTI-POST QUEUE ----------
+  function renderQueueTargets() {
+    const grid = document.getElementById('queueTargetsGrid');
+    grid.innerHTML = '';
+    const ordered = [...socials].sort((a, b) => {
+      const sa = (selectedTargets.has(a.id) ? 8 : 0) + (a.linked ? 4 : 0) + (a.installed ? 2 : 0);
+      const sb = (selectedTargets.has(b.id) ? 8 : 0) + (b.linked ? 4 : 0) + (b.installed ? 2 : 0);
+      return sb - sa;
+    });
+    let kidsWarn = false;
+    ordered.forEach(s => {
+      const isSel = selectedTargets.has(s.id);
+      if (isSel && s.separate) kidsWarn = true;
+      const lbl = document.createElement('label');
+      lbl.className = 'target-chip' + (isSel ? ' selected' : '') + (s.separate ? ' separate' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = isSel;
+      cb.addEventListener('change', () => {
+        if (cb.checked) selectedTargets.add(s.id);
+        else selectedTargets.delete(s.id);
+        saveQueueSel();
+        renderQueueTargets();
+      });
+      const info = document.createElement('div');
+      const st = document.createElement('strong');
+      st.textContent = s.name;
+      const sp = document.createElement('span');
+      sp.textContent = s.separate ? 'SEPARATE! Check!' : (s.installed ? 'On Phone · Ready' : (s.linked ? 'Linked · Web' : (s.cat || 'global')));
+      info.appendChild(st); info.appendChild(sp);
+      lbl.appendChild(cb); lbl.appendChild(info);
+      grid.appendChild(lbl);
+    });
+    document.getElementById('selectedQueueCount').textContent = selectedTargets.size;
+    document.getElementById('kidsWarnBox').classList.toggle('hidden', !kidsWarn);
+  }
+
+  document.getElementById('selectLinkedQueueBtn').addEventListener('click', () => {
+    socials.filter(s => s.linked && !s.separate).forEach(s => selectedTargets.add(s.id));
+    saveQueueSel(); renderQueueTargets();
+  });
+  document.getElementById('selectInstalledQueueBtn').addEventListener('click', () => {
+    socials.filter(s => s.installed && !s.separate).forEach(s => selectedTargets.add(s.id));
+    saveQueueSel(); renderQueueTargets();
+  });
+  document.getElementById('clearQueueSelBtn').addEventListener('click', () => {
+    selectedTargets.clear(); saveQueueSel(); renderQueueTargets();
+  });
+
+  function updateQueueBanner(stateText) {
+    const banner = document.getElementById('queueBanner');
+    if (!activeQueue.length || queueIdx >= activeQueue.length) {
+      banner.classList.add('hidden');
+      return;
+    }
+    const cur = activeQueue[queueIdx];
+    document.getElementById('queueProgressText').textContent = `Queue ${queueIdx + 1}/${activeQueue.length}: ${cur.name}`;
+    document.getElementById('queueStateText').textContent = stateText || 'Ready';
+    banner.classList.remove('hidden');
+  }
+
+  function launchCurrentQueueItem() {
+    if (queueIdx >= activeQueue.length) {
+      activeQueue = [];
+      updateQueueBanner('');
+      toast('Poori Multi-Post Queue complete!');
+      playQueue([{ id: 'vahan', text: 'Boss, sabhi selected apps ka queue complete ho gaya! Hisab ledger mein save kar diya hai.' }]);
+      return;
+    }
+    const cur = activeQueue[queueIdx];
+    updateQueueBanner('Opened — wapas aate hi Next dabao');
+    dispatchToPlatform(cur);
+  }
+
+  document.getElementById('startQueueBtn').addEventListener('click', () => {
+    activeQueue = socials.filter(s => selectedTargets.has(s.id));
+    if (!activeQueue.length) { toast('Kam se kam 1 platform select karo!'); return; }
+    queueIdx = 0;
+    launchCurrentQueueItem();
+  });
+  document.getElementById('queueNextBtn').addEventListener('click', () => {
+    const doneItem = activeQueue[queueIdx];
+    if (doneItem) addTask('vahan', `Posted / shared to ${doneItem.name}`, 'Done');
+    queueIdx++;
+    launchCurrentQueueItem();
+  });
+  document.getElementById('queueReopenBtn').addEventListener('click', launchCurrentQueueItem);
+  document.getElementById('queueSkipBtn').addEventListener('click', () => {
+    queueIdx++;
+    launchCurrentQueueItem();
+  });
+  document.getElementById('queueStopBtn').addEventListener('click', () => {
+    activeQueue = [];
+    updateQueueBanner('');
+    toast('Queue stopped.');
+  });
+
+  window.__onAppResumed = () => {
+    if (activeQueue.length && queueIdx < activeQueue.length) {
+      const next = activeQueue[queueIdx + 1];
+      updateQueueBanner(next ? `Back! Done? Next: ${next.name}` : 'Back! Last app — tap Done!');
+    }
+  };
+
+  document.getElementById('systemShareBtn').addEventListener('click', () => {
+    const textOnly = document.getElementById('textOnlyMode').checked;
+    const cap = document.getElementById('postCaption').value.trim();
+    if (native && native.shareMediaToTarget) native.shareMediaToTarget('all', '', 'All Apps', cap, '', textOnly);
+    else toast('Install APK to open Android Share Menu.');
   });
 
   // ---------- NATIVE REAL MULTI-VOICE ENGINE ----------
@@ -160,12 +752,13 @@
   setTimeout(() => {
     if (native && native.refreshVoices) native.refreshVoices();
     else if (!native) voiceStatus.textContent = 'Browser mode (install APK for native Android voice)';
-  }, 600);
+    // Auto-scan phone share apps silently on startup inside APK
+    scanPhoneApps(true);
+  }, 650);
 
   function pickVoiceForAgent(agentId) {
     if (!installedVoices.length) return '';
     const idx = Math.max(0, AGENTS.findIndex(a => a.id === agentId));
-    // Prefer distinct hi-IN + en-IN pool first
     const pref = installedVoices.filter(v => /^(hi|en-in)/i.test(v.lang || ''));
     const pool = pref.length >= 2 ? pref : installedVoices;
     return pool[idx % pool.length].name || '';
@@ -177,7 +770,12 @@
     document.getElementById('stageQuote').textContent = '"' + text + '"';
     const av = document.getElementById('stageAv');
     av.classList.toggle('speaking', !!isSpeaking);
-    av.innerHTML = a.av ? `<img src="${a.av}" alt="${a.name}" />` : (a.mono || a.name.slice(0, 2).toUpperCase());
+    av.innerHTML = '';
+    if (a.av) {
+      const img = document.createElement('img'); img.src = a.av; img.alt = a.name; av.appendChild(img);
+    } else {
+      av.textContent = a.mono || a.name.slice(0, 2).toUpperCase();
+    }
     document.querySelectorAll('.agent-tile').forEach(el => el.classList.toggle('active', el.dataset.id === a.id));
   }
 
@@ -191,14 +789,9 @@
     log.appendChild(div); log.scrollTop = log.scrollHeight;
   }
 
-  function playQueue(items) {
-    speakQueue = [...items];
-    speaking = true;
-    nextInQueue();
-  }
+  function playQueue(items) { speakQueue = [...items]; speaking = true; nextInQueue(); }
   function stopSpeech() {
-    speakQueue = [];
-    speaking = false;
+    speakQueue = []; speaking = false;
     if (native && native.stopSpeech) native.stopSpeech();
     if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch {}
     document.getElementById('stageAv').classList.remove('speaking');
@@ -217,23 +810,17 @@
     setStage(a, item.text, true);
     addBubble(a.name, item.text, false);
     voiceStatus.textContent = `Speaking: ${a.name} (${vName ? vName.slice(-14) : 'pitch ' + a.pitch})`;
-    if (native && native.speak) {
-      native.speak(item.text, a.pitch, a.rate, 'hi-IN', vName, a.id + '_' + Date.now());
-    } else if (window.speechSynthesis) {
+    if (native && native.speak) native.speak(item.text, a.pitch, a.rate, 'hi-IN', vName, a.id + '_' + Date.now());
+    else if (window.speechSynthesis) {
       const u = new SpeechSynthesisUtterance(item.text);
       u.pitch = a.pitch; u.rate = a.rate; u.lang = 'en-IN';
       u.onend = () => setTimeout(nextInQueue, 200);
       u.onerror = () => setTimeout(nextInQueue, 200);
       window.speechSynthesis.speak(u);
-    } else {
-      setTimeout(nextInQueue, 2000);
-    }
+    } else setTimeout(nextInQueue, 1800);
   }
   window.__onNativeTtsDone = () => { if (speaking) setTimeout(nextInQueue, 200); };
-  window.__onNativeTtsError = (err) => {
-    voiceStatus.textContent = 'Voice error: ' + err;
-    if (speaking) setTimeout(nextInQueue, 240);
-  };
+  window.__onNativeTtsError = (err) => { voiceStatus.textContent = 'Voice error: ' + err; if (speaking) setTimeout(nextInQueue, 240); };
 
   // ---------- FIXED BILINGUAL MIC + CONFIRM CHIPS ----------
   document.getElementById('micBtn').addEventListener('click', () => {
@@ -242,15 +829,11 @@
     if (native && native.startMic) native.startMic(lang);
     else toast('Native mic works inside APK.');
   });
-
   window.__onNativeSpeechCandidates = (cands) => {
     const arr = Array.isArray(cands) ? cands : [];
     if (!arr.length) return;
-    const mustConfirm = document.getElementById('confirmBeforeSend').checked;
-    if (!mustConfirm) {
-      document.getElementById('chatInput').value = arr[0];
-      handleSend(arr[0]);
-      return;
+    if (!document.getElementById('confirmBeforeSend').checked) {
+      document.getElementById('chatInput').value = arr[0]; handleSend(arr[0]); return;
     }
     const box = document.getElementById('confirmBox');
     const chips = document.getElementById('candidateChips');
@@ -258,48 +841,39 @@
     arr.forEach(c => {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'cand-chip'; btn.textContent = c;
-      btn.addEventListener('click', () => {
-        box.classList.add('hidden');
-        document.getElementById('chatInput').value = c;
-        handleSend(c);
-      });
+      btn.addEventListener('click', () => { box.classList.add('hidden'); document.getElementById('chatInput').value = c; handleSend(c); });
       chips.appendChild(btn);
     });
     document.getElementById('chatInput').value = arr[0];
     box.classList.remove('hidden');
   };
-  document.getElementById('cancelConfirmBtn').addEventListener('click', () => {
-    document.getElementById('confirmBox').classList.add('hidden');
-  });
+  document.getElementById('cancelConfirmBtn').addEventListener('click', () => document.getElementById('confirmBox').classList.add('hidden'));
 
-  // ---------- REAL ACTION ROUTER ----------
+  // ---------- SMART ACTION ROUTER ----------
   function smartReply(agent, text) {
-    const q = text.toLowerCase();
+    const low = text.toLowerCase();
     if (agent.id === 'head') return buildHisabSpeech();
     if (agent.id === 'zinko') {
-      addTask('zinko', 'DM / comment triage request: ' + text.slice(0, 50));
-      return 'Zinko ready hai Boss! Instagram, Facebook aur YouTube comments paste karo — draft reply aur approved-link DM turant bana dunga. Bina OK send nahi hoga.';
+      addTask('zinko', 'DM / comment triage: ' + text.slice(0, 50));
+      return 'Zinko ready hai Boss! Instagram, Facebook aur YouTube comments paste karo — draft reply turant bana dunga. Bina OK send nahi hoga.';
     }
     if (agent.id === 'rango') {
       addTask('rango', 'Thumbnail draft: ' + text.slice(0, 40));
       setTimeout(() => goTab('create'), 900);
-      return 'Rango ne Thumbnail Maker khol diya hai Boss! Create tab mein apna headline edit karke PNG seedha Gallery mein save kar lo.';
+      return 'Rango ne Thumbnail Maker khol diya hai Boss! Headline edit karke PNG seedha Gallery mein save karo.';
     }
-    if (agent.id === 'katha') {
+    if (agent.id === 'katha' || agent.id === 'synco') {
       document.getElementById('capTopic').value = text.slice(0, 55);
       generateCaptionPackage();
-      addTask('katha', 'Script generated for: ' + text.slice(0, 40));
-      return 'Katha ne Hook aur Script draft kar diya hai Boss! Create tab mein dekh kar Publish Hub bhej do.';
-    }
-    if (agent.id === 'synco') {
-      document.getElementById('capTopic').value = text.slice(0, 55);
-      generateCaptionPackage();
-      addTask('synco', 'Caption generated for: ' + text.slice(0, 40));
-      return 'Synco ne video ke liye Hinglish caption aur hashtags ready kar diye hain! Create tab mein review karke 1 tap mein Publish Hub bhej do.';
+      addTask(agent.id, 'Script/Caption drafted: ' + text.slice(0, 40));
+      return `${agent.name} ne Hinglish caption aur script ready kar diya! Create tab mein review karke 1 tap mein Post Hub bhej do.`;
     }
     if (agent.id === 'vahan') {
-      setTimeout(() => goTab('publish'), 900);
-      return 'Vahan ne Publish Hub khol diya hai Boss! 1 video chuno aur Instagram, YouTube, Facebook, Snapchat, ShareChat, Pinterest, X par 1-1 tap mein bhej do.';
+      const wantsLink = /link|connect|जोड़ो|jodo|app|scan|list/.test(low);
+      setTimeout(() => goTab(wantsLink ? 'links' : 'publish'), 900);
+      return wantsLink
+        ? 'Vahan ne Universal Links Hub khol diya hai Boss! Scan Phone Apps dabao ya + Add Any App se ShareChat, Snapchat ya koi bhi app jodo.'
+        : 'Vahan ne Multi-Post Queue khol diya hai Boss! 1 video chuno, target apps tick karo aur Start Queue dabao.';
     }
     if (agent.id === 'khel') {
       addTask('khel', 'Game session: ' + text.slice(0, 45));
@@ -307,8 +881,8 @@
       return 'Khel ready hai Boss! Create tab mein playable Neon Runner game ready hai — custom game code ke liye Gemini ya OpenAI key jodo!';
     }
     if (agent.id === 'tarka') {
-      addTask('tarka', 'Coding task logged: ' + text.slice(0, 45));
-      return 'Tarka standby par hai Boss! Real code generation aur bug fixes ke liye Publish tab ke neeche Gemini ya OpenAI key save karo.';
+      addTask('tarka', 'Coding task: ' + text.slice(0, 45));
+      return 'Tarka standby par hai Boss! Real code generation aur bug fixes ke liye Post tab ke neeche Gemini ya OpenAI key save karo.';
     }
     return `Boss, main ${agent.name} (${agent.role}) sun raha hoon! "${text.slice(0, 40)}" note kar liya hai.`;
   }
@@ -323,7 +897,7 @@
     const key = (settings.aiKey || '').trim();
     if (provider !== 'local' && key) {
       try {
-        const prompt = `You are Strict Head coordinating 14 real agents for AI CreatorX (Instagram @aicreatorxofficial, YouTube @aicreatorx.official + Kids World separate). Target: ${targetAgent}. Agents: ${AGENTS.map(a => a.id + ':' + a.role).join(', ')}. Answer user accurately in natural short Hinglish (max 2 sentences per speaker). NEVER claim you posted/sent anything unless user confirmed. Return ONLY JSON array: [{"id":"zinko","text":"..."}]. User said: ${text}`;
+        const prompt = `You are Strict Head coordinating 14 agents for AI CreatorX (${socials.filter(s => s.linked).length} linked social apps including ShareChat/Snapchat/IG/YT). Target: ${targetAgent}. Answer user in natural short Hinglish (max 2 sentences per speaker). NEVER claim you posted/sent anything automatically. Return ONLY JSON array: [{"id":"vahan","text":"..."}]. User said: ${text}`;
         let out = '[]';
         if (provider === 'gemini') {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
@@ -353,11 +927,9 @@
 
     const low = text.toLowerCase();
     let chosen;
-    if (targetAgent !== 'all') {
-      chosen = [AGENTS.find(a => a.id === targetAgent) || AGENTS[0]];
-    } else if (/sab|sabhi|all|सब|सभी|roll/.test(low)) {
-      chosen = ['head', 'zinko', 'katha', 'rango', 'synco', 'vahan', 'khel', 'tarka'].map(id => AGENTS.find(a => a.id === id));
-    } else {
+    if (targetAgent !== 'all') chosen = [AGENTS.find(a => a.id === targetAgent) || AGENTS[0]];
+    else if (/sab|sabhi|all|सब|सभी|roll/.test(low)) chosen = ['head', 'zinko', 'katha', 'rango', 'synco', 'vahan', 'khel', 'tarka'].map(id => AGENTS.find(a => a.id === id));
+    else {
       const m = AGENTS.find(a => a.kws.some(k => low.includes(k)));
       chosen = m ? [m] : [AGENTS[0]];
     }
@@ -366,20 +938,24 @@
 
   document.getElementById('chatSendBtn').addEventListener('click', () => handleSend(document.getElementById('chatInput').value));
 
-  // Roster
   const roster = document.getElementById('agentRoster');
-  roster.innerHTML = AGENTS.slice(1).map(a => `
-    <button class="agent-tile" data-id="${a.id}" type="button">
-      ${a.av ? `<img src="${a.av}" alt="${a.name}" />` : `<div class="mono">${a.mono}</div>`}
-      <strong>${a.name}</strong>
-      <span>${a.role}</span>
-    </button>`).join('');
-  roster.querySelectorAll('.agent-tile').forEach(btn => {
+  roster.innerHTML = '';
+  AGENTS.slice(1).forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'agent-tile'; btn.dataset.id = a.id; btn.type = 'button';
+    if (a.av) {
+      const img = document.createElement('img'); img.src = a.av; img.alt = a.name; btn.appendChild(img);
+    } else {
+      const m = document.createElement('div'); m.className = 'mono'; m.textContent = a.mono; btn.appendChild(m);
+    }
+    const st = document.createElement('strong'); st.textContent = a.name;
+    const sp = document.createElement('span'); sp.textContent = a.role;
+    btn.appendChild(st); btn.appendChild(sp);
     btn.addEventListener('click', () => {
-      targetAgent = btn.dataset.id;
-      const a = AGENTS.find(x => x.id === targetAgent);
+      targetAgent = a.id;
       playQueue([{ id: a.id, text: `Haan Boss, main ${a.name} (${a.role}) sun raha hoon!` }]);
     });
+    roster.appendChild(btn);
   });
   document.getElementById('addressAllBtn').addEventListener('click', () => {
     targetAgent = 'all';
@@ -388,19 +964,19 @@
   });
   document.getElementById('rollCallBtn').addEventListener('click', () => {
     playQueue([
-      { id: 'head', text: 'Strict Head roll call shuru!' },
+      { id: 'head', text: 'Strict Head v3 roll call shuru!' },
       { id: 'zinko', text: 'Zinko ready — sabhi channels ke DM drafts!' },
       { id: 'katha', text: 'Katha ready — hooks aur scripts!' },
       { id: 'rango', text: 'Rango ready — PNG thumbnails!' },
-      { id: 'synco', text: 'Synco ready — video captions aur edits!' },
-      { id: 'vahan', text: 'Vahan ready — upload aur publish hub!' },
+      { id: 'synco', text: 'Synco ready — auto-adapted captions!' },
+      { id: 'vahan', text: 'Vahan ready — Universal Social Hub aur Multi-Post Queue!' },
       { id: 'khel', text: 'Khel ready — game development!' },
       { id: 'tarka', text: 'Tarka ready — coding aur bugs!' }
     ]);
   });
   document.getElementById('testHeaderBtn').addEventListener('click', () => {
     goTab('squad');
-    playQueue([{ id: 'zinko', text: 'Hello Boss! Awaaz check one two three. Kya aapko meri alag aawaz saaf sunai di?' }]);
+    playQueue([{ id: 'zinko', text: 'Hello Boss! Awaaz check one two three. Alag aawaz saaf sunai di?' }]);
   });
   document.getElementById('stopVoiceBtn').addEventListener('click', stopSpeech);
 
@@ -417,15 +993,12 @@
     if (theme === 'amber') { g.addColorStop(0, '#121316'); g.addColorStop(1, '#2d210b'); }
     else if (theme === 'crimson') { g.addColorStop(0, '#0b0e18'); g.addColorStop(1, '#3b0a17'); }
     else { g.addColorStop(0, '#06112b'); g.addColorStop(1, '#102956'); }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 
-    // Glow accent orb
     const rg = ctx.createRadialGradient(w * 0.78, h * 0.35, 30, w * 0.78, h * 0.35, w * 0.45);
     rg.addColorStop(0, theme === 'crimson' ? 'rgba(229,88,88,0.38)' : 'rgba(242,182,70,0.32)');
     rg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = rg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
 
     const badge = (document.getElementById('thBadge').value || 'AI CREATORX').toUpperCase();
     const l1 = (document.getElementById('thLine1').value || '').toUpperCase();
@@ -492,36 +1065,29 @@
       ? `Sirf mobile/AI se "${topic}" banana possible hai? Dekho exact step!`
       : style === 'tutorial'
         ? `"${topic}" ka sabse aasaan Hinglish guide — save kar lo!`
-        : `Abhi tak yeh galti kar rahe ho? "${topic}" ka real game-changer setup dekho!`;
-    const body = `${hook}\n\nIs video mein clear steps, practical tips aur zero fake claims.\nPoora guide chahiye? Niche "${cta}" comment karo aur follow karo AI CreatorX ko!\n\n#AICreatorX #AIAgents #HinglishTech #${style === 'game' ? 'GameDevIndia' : 'AITools'} #Shorts`;
-    document.getElementById('genCapOut').value = body;
+        : `Abhi tak yeh galti kar rahe ho? "${topic}" ka real setup dekho!`;
+    document.getElementById('genCapOut').value =
+      `${hook}\n\nIs video mein clear steps, practical tips aur zero fake claims.\nPoora guide chahiye? Niche "${cta}" comment karo aur follow karo AI CreatorX ko!\n\n#AICreatorX #AIAgents #HinglishTech #${style === 'game' ? 'GameDevIndia' : 'AITools'} #Shorts`;
   }
   document.getElementById('genCapBtn').addEventListener('click', () => {
     generateCaptionPackage();
     addTask('synco', 'Generated caption for: ' + document.getElementById('capTopic').value.slice(0, 40));
     toast('Caption & script ready!');
   });
-  document.getElementById('copyGenBtn').addEventListener('click', () => {
-    const txt = document.getElementById('genCapOut').value;
-    if (native && native.copyText) native.copyText('Caption', txt);
-    else navigator.clipboard?.writeText(txt);
-  });
+  document.getElementById('copyGenBtn').addEventListener('click', () => copyAny('Caption', document.getElementById('genCapOut').value));
   document.getElementById('pushToPublishBtn').addEventListener('click', () => {
-    const txt = document.getElementById('genCapOut').value;
-    if (!txt) { generateCaptionPackage(); }
+    if (!document.getElementById('genCapOut').value) generateCaptionPackage();
     document.getElementById('postCaption').value = document.getElementById('genCapOut').value;
-    goTab('publish');
-    toast('Moved to Publish Hub!');
+    goTab('publish'); toast('Moved to Post Hub!');
   });
 
-  // ---------- KHEL PLAYABLE MINI-GAME (NEON SNAKE) ----------
+  // ---------- KHEL PLAYABLE MINI-GAME ----------
   const gcv = document.getElementById('gameCanvas');
   const gctx = gcv.getContext('2d');
   const CELL = 16, COLS = gcv.width / CELL, ROWS = gcv.height / CELL;
   let snake = [{ x: 10, y: 7 }], dir = { x: 1, y: 0 }, food = { x: 14, y: 7 }, score = 0, loop = null;
   let best = Number(localStorage.getItem('cx_snake_best') || 0);
   document.getElementById('gameBest').textContent = best;
-
   function drawGame() {
     gctx.fillStyle = '#090d16'; gctx.fillRect(0, 0, gcv.width, gcv.height);
     gctx.fillStyle = '#f2b646';
@@ -533,13 +1099,10 @@
   }
   function stepGame() {
     const head = { x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS };
-    if (snake.some(s => s.x === head.x && s.y === head.y)) {
-      clearInterval(loop); loop = null; toast('Game Over! Score: ' + score); return;
-    }
+    if (snake.some(s => s.x === head.x && s.y === head.y)) { clearInterval(loop); loop = null; toast('Game Over! Score: ' + score); return; }
     snake.unshift(head);
     if (head.x === food.x && head.y === food.y) {
-      score += 1;
-      document.getElementById('gameScore').textContent = score;
+      score += 1; document.getElementById('gameScore').textContent = score;
       if (score > best) { best = score; localStorage.setItem('cx_snake_best', best); document.getElementById('gameBest').textContent = best; }
       food = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
     } else snake.pop();
@@ -549,8 +1112,7 @@
     snake = [{ x: 10, y: 7 }]; dir = { x: 1, y: 0 }; score = 0;
     document.getElementById('gameScore').textContent = '0';
     if (loop) clearInterval(loop);
-    loop = setInterval(stepGame, 130);
-    drawGame();
+    loop = setInterval(stepGame, 130); drawGame();
   });
   document.querySelectorAll('.dpad-btn').forEach(b => b.addEventListener('click', () => {
     const d = b.dataset.dir;
@@ -561,7 +1123,7 @@
   }));
   drawGame();
 
-  // ---------- VAHAN PUBLISH HUB ----------
+  // ---------- VIDEO PICK, OAUTH, GLOBAL WEBHOOK, KEY ----------
   document.getElementById('pickVideoBtn').addEventListener('click', () => {
     if (native && native.pickVideo) native.pickVideo();
     else toast('Video picker works inside APK.');
@@ -571,22 +1133,13 @@
     el.textContent = 'Ready: ' + name; el.classList.add('ready');
     addTask('vahan', 'Video loaded: ' + name, 'Draft Ready');
   };
-  document.querySelectorAll('.plat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const pkg = btn.dataset.pkg, label = btn.dataset.label;
-      const cap = document.getElementById('postCaption').value.trim();
-      const title = document.getElementById('postTitle').value.trim();
-      const text = pkg === 'com.google.android.youtube' ? (title + '\n\n' + cap) : cap;
-      addTask('vahan', `Shared to ${label}`, 'Done');
-      if (native && native.shareToPlatform) native.shareToPlatform(pkg, label, text);
-      else toast('APK mein install karke 1-tap share use karo.');
-    });
-  });
-  document.querySelectorAll('[data-url]').forEach(btn => btn.addEventListener('click', () => {
-    const u = btn.dataset.url;
+
+  function openExternal(u) {
     if (native && native.openUrl) native.openUrl(u);
     else window.open(u, '_blank');
-  }));
+  }
+  document.querySelectorAll('[data-url]').forEach(btn => btn.addEventListener('click', () => openExternal(btn.dataset.url)));
+
   document.getElementById('webhookUrl').value = settings.webhookUrl || '';
   document.getElementById('sendWebhookBtn').addEventListener('click', () => {
     const url = document.getElementById('webhookUrl').value.trim();
@@ -597,27 +1150,29 @@
       title: document.getElementById('postTitle').value.trim(),
       caption: document.getElementById('postCaption').value.trim(),
       videoUrl: document.getElementById('publicVideoUrl').value.trim(),
+      selectedPlatforms: socials.filter(s => selectedTargets.has(s.id)).map(s => ({ id: s.id, name: s.name, handle: s.handle || '', pkg: s.pkg || '' })),
       timestamp: new Date().toISOString()
     });
     document.getElementById('webhookStatus').textContent = 'Triggering webhook...';
     if (native && native.triggerWebhook) native.triggerWebhook(url, payload);
+    else document.getElementById('webhookStatus').textContent = 'Webhook works inside APK.';
   });
   window.__onWebhookResult = (ok, msg) => {
     document.getElementById('webhookStatus').textContent = msg;
-    if (ok) addTask('vahan', 'Zapier webhook triggered', 'Done');
+    if (ok) addTask('vahan', 'Global webhook triggered', 'Done');
   };
 
-  // Settings
   document.getElementById('aiProvider').value = settings.aiProvider || 'local';
   document.getElementById('aiKey').value = settings.aiKey || '';
   document.getElementById('saveKeyBtn').addEventListener('click', () => {
     settings.aiProvider = document.getElementById('aiProvider').value;
     settings.aiKey = document.getElementById('aiKey').value.trim();
-    saveSettings();
-    toast('Saved locally on phone!');
+    saveSettings(); toast('Saved locally on phone!');
   });
 
   // Init
   renderLedger();
+  renderSocialHub();
+  renderQueueTargets();
   renderThumb();
 })();

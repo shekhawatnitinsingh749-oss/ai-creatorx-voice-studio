@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI CreatorX Studio v2.0</title>
+  <title>AI CreatorX Studio v3.0</title>
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
@@ -11,29 +11,44 @@
     <div class="brand">
       <div class="brand-badge">CX</div>
       <div>
-        <h1>AI CreatorX Studio <span class="ver-tag">v2.0</span></h1>
-        <p id="headerSub" class="header-sub">Strict Head &middot; 14 Agents &middot; Game &amp; Video Hub</p>
+        <h1>AI CreatorX <span class="ver-tag">v3.0</span></h1>
+        <p id="headerSub" class="header-sub">Universal Social Hub &middot; 14 Agents &middot; Game Lab</p>
       </div>
     </div>
     <button id="quickHisabBtn" class="pill-action" type="button">Hisab</button>
   </header>
+
+  <!-- Sticky Multi-Post Queue Banner (appears when posting to multiple apps in sequence) -->
+  <div id="queueBanner" class="queue-banner hidden">
+    <div class="queue-banner-top">
+      <strong id="queueProgressText">Queue 1/3: Instagram</strong>
+      <span id="queueStateText" class="queue-state">Waiting for return...</span>
+    </div>
+    <div class="row-actions">
+      <button id="queueNextBtn" class="btn btn-primary btn-sm" type="button">Done &rarr; Next App</button>
+      <button id="queueReopenBtn" class="btn btn-secondary btn-sm" type="button">Reopen</button>
+      <button id="queueSkipBtn" class="btn btn-ghost btn-sm" type="button">Skip</button>
+      <button id="queueStopBtn" class="btn btn-ghost btn-sm" type="button">Stop</button>
+    </div>
+  </div>
 
   <main class="app-content">
     <!-- TAB 1: HEAD HQ & ACCOUNTABILITY LEDGER -->
     <section id="tab-hq" class="tab-pane active">
       <div class="card hero-card">
         <div class="card-kicker">Strict Head Command Center</div>
-        <h2 class="card-title">Poori Team Ka Hisab</h2>
-        <p class="card-desc">Har kaam bina aapke OK ke draft rehta hai. Kisi bhi agent ka status, pending task, ya live report yahin dekho.</p>
+        <h2 class="card-title">Poori Team &amp; Apps Ka Hisab</h2>
+        <p class="card-desc">Har kaam bina aapke OK ke draft rehta hai. Kisi bhi agent ka status, pending task, aur connected social apps yahin dekho.</p>
         <div class="kpi-grid">
-          <div class="kpi"><strong id="kpiTotal">0</strong><span>Total Tasks</span></div>
-          <div class="kpi"><strong id="kpiDraft">0</strong><span>Draft Ready</span></div>
+          <div class="kpi"><strong id="kpiTotal">0</strong><span>Tasks</span></div>
           <div class="kpi"><strong id="kpiDone">0</strong><span>Done</span></div>
-          <div class="kpi"><strong id="kpiAgents">14</strong><span>Agents Active</span></div>
+          <div class="kpi"><strong id="kpiLinked">2</strong><span>Apps Linked</span></div>
+          <div class="kpi"><strong id="kpiAgents">14</strong><span>Agents</span></div>
         </div>
         <div class="row-actions">
           <button id="headSpeakBtn" class="btn btn-primary btn-sm" type="button">Head Audio Report</button>
-          <button id="exportLedgerBtn" class="btn btn-ghost btn-sm" type="button">Copy Full Hisab</button>
+          <button id="jumpLinksBtn" class="btn btn-secondary btn-sm" type="button">Connect All Apps</button>
+          <button id="exportLedgerBtn" class="btn btn-ghost btn-sm" type="button">Copy Hisab</button>
         </div>
       </div>
 
@@ -56,7 +71,7 @@
             <option value="sikka">Sikka — INR Expenses</option>
             <option value="bodhi">Bodhi — Study Quiz</option>
           </select>
-          <input id="assignText" type="text" placeholder="Task likho (e.g. 'IG reel caption banao')" />
+          <input id="assignText" type="text" placeholder="Task likho (e.g. 'ShareChat par aaj ka video post karo')" />
           <button id="assignAddBtn" class="btn btn-primary btn-sm" type="button">Add Task</button>
         </div>
       </div>
@@ -77,7 +92,7 @@
             <p id="stageRole">Team Commander &middot; Native Android Voice</p>
           </div>
         </div>
-        <p id="stageQuote" class="stage-quote">"Mic default en-IN par set hai taaki Hinglish words (Instagram, thumbnail, upload, game) bilkul sahi sunein!"</p>
+        <p id="stageQuote" class="stage-quote">"Mic default en-IN par set hai — ab ShareChat, Snapchat, thumbnail, upload, game sab sahi sunta hai!"</p>
         <div id="voiceStatusLine" class="status-line">Checking Android voices...</div>
         <div class="row-actions">
           <button id="rollCallBtn" class="btn btn-primary btn-sm" type="button">Roll Call</button>
@@ -87,7 +102,6 @@
         </div>
       </div>
 
-      <!-- Speech Confirm Chips (fixes "bolta kuch aur hu vo sunte kuch aur") -->
       <div id="confirmBox" class="card hidden confirm-card">
         <div class="card-kicker">Sahi suna? Tap karke bhejo ya edit karo</div>
         <div id="candidateChips" class="chip-row"></div>
@@ -111,7 +125,7 @@
         </div>
         <div class="chat-composer">
           <button id="micBtn" class="mic-circle" type="button" aria-label="Speak">MIC</button>
-          <input id="chatInput" type="text" placeholder="Bolo ya likho... (e.g. 'Rango thumbnail banao')" />
+          <input id="chatInput" type="text" placeholder="Bolo ya likho... (e.g. 'ShareChat connect karo')" />
           <button id="chatSendBtn" class="btn btn-primary btn-sm" type="button">Send</button>
         </div>
       </div>
@@ -122,7 +136,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: CREATE LAB (THUMBNAIL MAKER + CAPTION GEN + GAME LAB) -->
+    <!-- TAB 3: CREATE LAB -->
     <section id="tab-create" class="tab-pane">
       <div class="card">
         <div class="card-kicker">Rango &middot; Live Thumbnail &amp; Cover Maker</div>
@@ -133,11 +147,11 @@
         <div class="two-col">
           <label class="field">
             <span>Line 1 (White)</span>
-            <input id="thLine1" type="text" value="1 AI CHAT?" />
+            <input id="thLine1" type="text" value="1 VIDEO?" />
           </label>
           <label class="field">
             <span>Line 2 (Gold)</span>
-            <input id="thLine2" type="text" value="14 AGENTS!" />
+            <input id="thLine2" type="text" value="ALL APPS!" />
           </label>
         </div>
         <div class="two-col">
@@ -167,10 +181,10 @@
       </div>
 
       <div class="card">
-        <div class="card-kicker">Katha &amp; Synco &middot; Instant Script &amp; Caption Generator</div>
+        <div class="card-kicker">Katha &amp; Synco &middot; Script &amp; Caption Generator</div>
         <label class="field">
           <span>Video Topic</span>
-          <input id="capTopic" type="text" placeholder="e.g. Free AI tools for students" value="Ek AI se 14 agents ki real team" />
+          <input id="capTopic" type="text" value="Ek video se sabhi social apps par post kaise karein" />
         </label>
         <div class="two-col">
           <label class="field">
@@ -189,14 +203,14 @@
         <button id="genCapBtn" class="btn btn-secondary btn-block" type="button">Generate Script + Caption + Hashtags</button>
         <textarea id="genCapOut" rows="5" readonly placeholder="Generated script & caption will appear here..."></textarea>
         <div class="row-actions">
-          <button id="pushToPublishBtn" class="btn btn-primary btn-sm" type="button">Send Caption to Publish Hub</button>
+          <button id="pushToPublishBtn" class="btn btn-primary btn-sm" type="button">Send to Post Hub</button>
           <button id="copyGenBtn" class="btn btn-ghost btn-sm" type="button">Copy</button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-kicker">Khel &amp; Tarka &middot; Playable Mini-Game Lab</div>
-        <p class="card-desc">Live HTML5 Canvas game demo — <strong>CX Neon Runner</strong>! Touch arrows se khel kar high score todo.</p>
+        <p class="card-desc">Live HTML5 Canvas demo — <strong>CX Neon Runner</strong>! Touch arrows se high score todo.</p>
         <div class="game-hud">
           <span>Score: <strong id="gameScore">0</strong></span>
           <span>Best: <strong id="gameBest">0</strong></span>
@@ -214,15 +228,103 @@
       </div>
     </section>
 
-    <!-- TAB 4: VAHAN PUBLISH HUB & CONNECT -->
+    <!-- TAB 4: UNIVERSAL SOCIAL LINKS HUB ("DUNIYA BHAR KE SARE APPS") -->
+    <section id="tab-links" class="tab-pane">
+      <div class="card hero-card">
+        <div class="card-kicker">Universal Social Hub &middot; Zero Password Storage</div>
+        <h2 class="card-title">Duniya Ke Sare Apps Jodo</h2>
+        <p class="card-desc">Phone ke <strong>sabhi installed apps auto-scan</strong> karo, 38+ world platforms link karo, ya koi bhi custom app/website &amp; webhook add karo. Kabhi password ya OTP store nahi hota.</p>
+        <div class="kpi-grid">
+          <div class="kpi"><strong id="socLinkedCount">2</strong><span>Linked</span></div>
+          <div class="kpi"><strong id="socInstalledCount">0</strong><span>On Phone</span></div>
+          <div class="kpi"><strong id="socTotalCount">38</strong><span>Directory</span></div>
+          <div class="kpi"><strong id="socApiCount">2</strong><span>API Live</span></div>
+        </div>
+        <div class="row-actions">
+          <button id="scanAppsBtn" class="btn btn-primary btn-sm" type="button">Scan Phone Apps</button>
+          <button id="toggleAddSocialBtn" class="btn btn-secondary btn-sm" type="button">+ Add Any App</button>
+          <button id="exportLinksBtn" class="btn btn-ghost btn-sm" type="button">Copy Backup</button>
+        </div>
+        <div id="scanStatusLine" class="status-line">Tap "Scan Phone Apps" to detect ShareChat, Snapchat, WhatsApp, Moj &amp; every app on this phone.</div>
+      </div>
+
+      <!-- Inline Add / Edit ANY Custom Social Platform -->
+      <div id="addSocialCard" class="card hidden confirm-card">
+        <div class="card-kicker" id="addSocialHeading">Add / Link Any Social Platform</div>
+        <input id="editSocialId" type="hidden" value="" />
+        <div class="two-col">
+          <label class="field">
+            <span>Platform / App Name</span>
+            <input id="socNameIn" type="text" placeholder="e.g. Moj, Kick, My Blog" />
+          </label>
+          <label class="field">
+            <span>Category</span>
+            <select id="socCatIn">
+              <option value="india">India / Short Video</option>
+              <option value="global">Global Social / Video</option>
+              <option value="messaging">Messaging / Channel</option>
+              <option value="custom">Custom App / Site</option>
+            </select>
+          </label>
+        </div>
+        <div class="two-col">
+          <label class="field">
+            <span>Account Handle</span>
+            <input id="socHandleIn" type="text" placeholder="@aicreatorx" />
+          </label>
+          <label class="field">
+            <span>Android Package (optional)</span>
+            <input id="socPkgIn" type="text" placeholder="in.mohalla.sharechat" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Profile or Web Upload URL (optional)</span>
+          <input id="socUrlIn" type="url" placeholder="https://sharechat.com/profile/..." />
+        </label>
+        <label class="field">
+          <span>Per-Platform Webhook URL (optional: Zapier/Make/n8n/Ayrshare)</span>
+          <input id="socHookIn" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
+        </label>
+        <label class="field">
+          <span>Pick from Scanned Phone Apps (auto-fills Name &amp; Package)</span>
+          <select id="scannedPicker">
+            <option value="">-- First tap Scan Phone Apps --</option>
+          </select>
+        </label>
+        <label class="tiny-toggle">
+          <input id="socSeparateIn" type="checkbox" />
+          <span>Separate / Non-AI Account (warn before posting AI-tech videos, e.g. Kids World)</span>
+        </label>
+        <div class="row-actions">
+          <button id="saveSocialBtn" class="btn btn-primary btn-sm" type="button">Save &amp; Link Platform</button>
+          <button id="cancelSocialBtn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <input id="socSearch" type="search" placeholder="Search 38+ apps (ShareChat, Snapchat, Moj, Telegram, TikTok, Kick...)" />
+        <div id="socFilters" class="pill-scroll">
+          <button class="filter-pill active" data-filter="all" type="button">All</button>
+          <button class="filter-pill" data-filter="linked" type="button">Linked</button>
+          <button class="filter-pill" data-filter="installed" type="button">On Phone</button>
+          <button class="filter-pill" data-filter="india" type="button">India/Short</button>
+          <button class="filter-pill" data-filter="global" type="button">Global</button>
+          <button class="filter-pill" data-filter="messaging" type="button">Messaging</button>
+          <button class="filter-pill" data-filter="custom" type="button">Custom</button>
+        </div>
+        <div id="socialList" class="social-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: VAHAN MULTI-POST QUEUE & CONNECT -->
     <section id="tab-publish" class="tab-pane">
       <div class="card hero-card">
-        <div class="card-kicker">Vahan &middot; 1 Video &rarr; Sabhi Platforms</div>
-        <h2 class="card-title">Upload &amp; Publish Hub</h2>
+        <div class="card-kicker">Vahan &middot; 1 Video &rarr; Sabhi Linked Apps (Queue Mode)</div>
+        <h2 class="card-title">Multi-Platform Publish Hub</h2>
         <button id="pickVideoBtn" class="btn btn-primary btn-block" type="button">Select 1 Video from Phone</button>
-        <div id="pickedVideoInfo" class="picked-info">Koi video selected nahi hai (tap above ya Gallery se Share karo)</div>
+        <div id="pickedVideoInfo" class="picked-info">Koi video selected nahi (Gallery se Share karo ya upar tap karo)</div>
         <label class="field">
-          <span>Title (YouTube / Pinterest)</span>
+          <span>Title (YouTube / Pinterest / Reddit / Medium)</span>
           <input id="postTitle" type="text" value="1 AI Chat Se 14 Agents Ki Team Kaise Banayi! #Shorts" />
         </label>
         <label class="field">
@@ -230,28 +332,44 @@
           <textarea id="postCaption" rows="3">Ek hi AI chat mein sab kuch mix karne se better hai — har kaam ka ek alag custom agent.
 Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech</textarea>
         </label>
-        <div class="platform-grid">
-          <button class="plat-btn" data-pkg="com.instagram.android" data-label="Instagram"><strong>Instagram</strong><span>@aicreatorxofficial</span></button>
-          <button class="plat-btn" data-pkg="com.google.android.youtube" data-label="YouTube"><strong>YouTube</strong><span>AICreatorX / Kids</span></button>
-          <button class="plat-btn" data-pkg="com.facebook.katana" data-label="Facebook"><strong>Facebook</strong><span>AI CreatorX</span></button>
-          <button class="plat-btn" data-pkg="com.snapchat.android" data-label="Snapchat"><strong>Snapchat</strong><span>Spotlight/Story</span></button>
-          <button class="plat-btn" data-pkg="in.mohalla.sharechat" data-label="ShareChat"><strong>ShareChat</strong><span>1-Tap Share</span></button>
-          <button class="plat-btn" data-pkg="com.pinterest" data-label="Pinterest"><strong>Pinterest</strong><span>Video Pin</span></button>
-          <button class="plat-btn" data-pkg="com.twitter.android" data-label="X"><strong>X (Twitter)</strong><span>Video Post</span></button>
-          <button class="plat-btn plat-all" data-pkg="all" data-label="All Apps"><strong>Share Menu</strong><span>All Apps</span></button>
+        <div class="toggle-row">
+          <label class="tiny-toggle">
+            <input id="autoAdaptCap" type="checkbox" checked />
+            <span>Auto-adapt caption per app</span>
+          </label>
+          <label class="tiny-toggle">
+            <input id="textOnlyMode" type="checkbox" />
+            <span>Caption/link only</span>
+          </label>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-kicker">Zapier Catch Hook (Optional 1-Tap Auto-Flow)</div>
+        <div class="queue-hdr">
+          <div class="card-kicker">Choose Target Platforms (<span id="selectedQueueCount">0</span> selected)</div>
+          <div class="mini-links">
+            <button id="selectLinkedQueueBtn" class="mini-btn" type="button">All Linked</button>
+            <button id="selectInstalledQueueBtn" class="mini-btn" type="button">All Installed</button>
+            <button id="clearQueueSelBtn" class="mini-btn" type="button">Clear</button>
+          </div>
+        </div>
+        <div id="kidsWarnBox" class="warn-box hidden">Safety Alert: <strong>Kids World</strong> selected hai! AI-tech videos Kids World par mat daalna jab tak intentional na ho.</div>
+        <div id="queueTargetsGrid" class="target-grid"></div>
+        <button id="startQueueBtn" class="btn btn-primary btn-block" type="button">Start Multi-Post Queue (Step-by-Step)</button>
+        <button id="systemShareBtn" class="btn btn-secondary btn-block" type="button">Open Android Share Menu (All Apps)</button>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Global Webhook Auto-Flow (Zapier / Make / n8n / Ayrshare)</div>
+        <p class="card-desc">Isse aap ek hi JSON webhook se apni pasand ka cross-poster (Make, n8n, Zapier, Upload-Post, Ayrshare) trigger kar sakte ho — sabhi linked accounts list saath mein jaati hai.</p>
         <input id="publicVideoUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-12-agents-v2-voiced.mp4" />
         <input id="webhookUrl" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
-        <button id="sendWebhookBtn" class="btn btn-secondary btn-block" type="button">Trigger Auto-Publish Webhook</button>
+        <button id="sendWebhookBtn" class="btn btn-secondary btn-block" type="button">Trigger Global Auto-Publish Webhook</button>
         <div id="webhookStatus" class="status-line">Ready</div>
       </div>
 
       <div class="card">
-        <div class="card-kicker">One-Time Plugin &amp; Account Connect</div>
+        <div class="card-kicker">Official 1-Time OAuth Connects (Zapier MCP)</div>
         <div class="connect-list">
           <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/FacebookV2CLIAPI?accountId=29078696">
             <div><strong>Facebook Pages</strong><span>AI CreatorX</span></div><span class="badge-pending">Connect &rarr;</span>
@@ -260,7 +378,7 @@ Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech
             <div><strong>Pinterest</strong><span>Create Pins</span></div><span class="badge-pending">Connect &rarr;</span>
           </button>
           <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/YouTubeV4CLIAPI?accountId=29078696">
-            <div><strong>YouTube (Kids World)</strong><span>Add Google Account</span></div><span class="badge-pending">Connect &rarr;</span>
+            <div><strong>YouTube (Kids World)</strong><span>Separate Google Account</span></div><span class="badge-pending">Connect &rarr;</span>
           </button>
           <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/LinearCLIAPI?accountId=29078696">
             <div><strong>Linear</strong><span>Dev/Game Issue Board</span></div><span class="badge-pending">Connect &rarr;</span>
@@ -287,10 +405,11 @@ Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech
   </main>
 
   <nav class="bottom-nav" aria-label="Main Tabs">
-    <button class="nav-btn active" data-tab="hq" type="button"><strong>Head HQ</strong></button>
+    <button class="nav-btn active" data-tab="hq" type="button"><strong>HQ</strong></button>
     <button class="nav-btn" data-tab="squad" type="button"><strong>Voice</strong></button>
     <button class="nav-btn" data-tab="create" type="button"><strong>Create</strong></button>
-    <button class="nav-btn" data-tab="publish" type="button"><strong>Publish</strong></button>
+    <button class="nav-btn" data-tab="links" type="button"><strong>Links</strong></button>
+    <button class="nav-btn" data-tab="publish" type="button"><strong>Post</strong></button>
   </nav>
 
   <div id="toast" class="toast hidden"></div>
