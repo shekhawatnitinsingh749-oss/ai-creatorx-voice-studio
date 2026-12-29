@@ -1,5 +1,38 @@
 (function () {
   const native = window.AndroidNative || null;
+  const APP_VERSION = '4.2.0 (versionCode 7)';
+  let activeTabName = 'hq';
+
+  function redactSecrets(val) {
+    return String(val == null ? '' : val)
+      .replace(/https:\/\/hooks\.zapier\.com\/hooks\/catch\/[^\s"'`)]+/gi, 'https://hooks.zapier.com/hooks/catch/[REDACTED]')
+      .replace(/AIza[0-9A-Za-z_\-]{20,}/g, '[REDACTED_KEY]')
+      .replace(/sk-[0-9A-Za-z_\-]{16,}/g, '[REDACTED_KEY]')
+      .replace(/gsk_[0-9A-Za-z_\-]{16,}/g, '[REDACTED_KEY]');
+  }
+
+  let diagLogs = [];
+  try {
+    const savedLogs = JSON.parse(localStorage.getItem('cx_diag_logs') || '[]');
+    if (Array.isArray(savedLogs)) diagLogs = savedLogs.slice(-50);
+  } catch {}
+
+  function logDiag(level, msg) {
+    const ts = new Date().toISOString().slice(11, 19);
+    const clean = redactSecrets(msg).slice(0, 260);
+    diagLogs.push(`[${ts}] [${level}] ${clean}`);
+    if (diagLogs.length > 50) diagLogs = diagLogs.slice(-50);
+    try { localStorage.setItem('cx_diag_logs', JSON.stringify(diagLogs)); } catch {}
+  }
+
+  window.__onNativeDiagLog = (level, msg) => logDiag('NATIVE-' + level, msg);
+  window.addEventListener('error', (e) => {
+    logDiag('ERROR', `${e.message || 'JS Error'} @ ${String(e.filename || '').split('/').pop()}:${e.lineno || 0}:${e.colno || 0}`);
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    logDiag('PROMISE-ERR', String((e.reason && e.reason.message) || e.reason || 'Unhandled rejection'));
+  });
+  logDiag('BOOT', `App started v${APP_VERSION} · nativeBridge=${!!native}`);
 
   // Head + 15 Specialist Agents
   const AGENTS = [
@@ -147,12 +180,14 @@
 
   // ---------- NAVIGATION ----------
   function goTab(name) {
+    activeTabName = name;
+    logDiag('TAB', name);
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
     if (name === 'create') renderThumb();
     if (name === 'links') renderSocialHub();
     if (name === 'publish') renderQueueTargets();
-    if (name === 'guard') { refreshDeviceInfo(); renderGuardApps(); }
+    if (name === 'guard') { refreshDeviceInfo(); renderGuardApps(); if (typeof renderDiagReport === 'function') renderDiagReport(); }
   }
   document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => goTab(btn.dataset.tab)));
   document.getElementById('jumpLinksBtn').addEventListener('click', () => goTab('links'));
@@ -161,6 +196,7 @@
 
   // ---------- HEAD ACCOUNTABILITY LEDGER ----------
   function addTask(agentId, title, status = 'Draft Ready') {
+    logDiag('TASK', `${agentId}: ${title} (${status})`);
     ledger.unshift({
       id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
       agent: agentId,
@@ -1619,6 +1655,152 @@ Optional action object (only when relevant):
   }
   document.getElementById('guardAppSearch').addEventListener('input', renderGuardApps);
 
+  // ---------- 1-TAP DEBUG REPORT (SECRET-SAFE DIAGNOSTICS EXPORTER) ----------
+  function safeUrlHost(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return 'none';
+    try { return new URL(s).host; } catch { return 'invalid-url'; }
+  }
+
+  function buildDebugReport() {
+    let dev = lastDevInfo;
+    if (!dev && native && native.getDeviceInfo) {
+      try { dev = JSON.parse(native.getDeviceInfo()); } catch {}
+    }
+    let nativeLogs = [];
+    if (native && native.getNativeDiagLogs) {
+      try {
+        const parsed = JSON.parse(native.getNativeDiagLogs());
+        if (Array.isArray(parsed)) nativeLogs = parsed;
+      } catch {}
+    }
+    const bridgeMethods = native
+      ? ['speak', 'startMic', 'pickVideo', 'shareMediaToTarget', 'startMediaDownload', 'startApkDownload', 'cancelApkDownload', 'getDeviceInfo', 'inspectApkUri', 'triggerWebhook', 'copyText', 'sharePlainText', 'getNativeDiagLogs']
+          .map(m => `${m}:${typeof native[m] === 'function' ? 'OK' : 'MISSING'}`)
+          .join(', ')
+      : 'AndroidNative bridge NOT available (Web browser mode)';
+
+    const linked = socials.filter(s => s.linked).map(s => s.name);
+    const installed = socials.filter(s => s.installed).map(s => s.name);
+    const voiceLangs = installedVoices.slice(0, 5).map(v => `${v.lang || v.name}${v.offline ? '(off)' : ''}`).join(', ') || 'none';
+    const recentLedger = ledger.slice(0, 6).map(t => `- [${t.status}] ${t.agent}: ${redactSecrets(t.title)}`).join('\n') || '- none';
+    const webhookEl = document.getElementById('webhookUrl');
+    const savedWebhook = (settings.webhookUrl || (webhookEl ? webhookEl.value : '') || '').trim();
+    const webhookStatus = (document.getElementById('webhookStatus') || {}).textContent || '-';
+    const pickedInfo = (document.getElementById('pickedVideoInfo') || {}).textContent || '-';
+    const pubUrl = (document.getElementById('publicVideoUrl') || {}).value || '-';
+    const pubYt = !!(document.getElementById('autoPubYt') || {}).checked;
+    const pubIg = !!(document.getElementById('autoPubIg') || {}).checked;
+    const pubPriv = (document.getElementById('autoPubPrivacy') || {}).value || '-';
+    const aiProv = settings.aiProvider || 'local';
+    const hasKey = !!(settings.aiKey && String(settings.aiKey).trim().length > 0);
+    const keyLen = hasKey ? String(settings.aiKey).trim().length : 0;
+
+    const allErrors = diagLogs
+      .filter(l => /\[(ERROR|PROMISE-ERR|NATIVE-JS-ERROR|NATIVE-WEBERR|NATIVE-WEBHOOK-ERR)/.test(l))
+      .concat(nativeLogs.filter(l => /(ERROR|ERR|FAIL)/i.test(l)));
+
+    const lines = [
+      '=== AI CreatorX Studio Debug Report ===',
+      `App: v${APP_VERSION}`,
+      `Time: ${new Date().toISOString()}`,
+      `Active Tab: ${activeTabName}`,
+      '',
+      '--- Phone & System ---',
+      dev
+        ? `Android: ${dev.android || '?'} (SDK ${dev.sdk || '?'}) | Device: ${dev.model || '?'} | ABI: ${dev.abi || '?'} | RAM: ${dev.ramFreeGb || '?'} / ${dev.ramTotalGb || '?'} GB | Free Storage: ${dev.storageFreeGb || '?'} GB | UnknownApps: ${dev.canInstallUnknown}`
+        : 'Device info unavailable (WebView bridge missing)',
+      `UserAgent: ${navigator.userAgent}`,
+      '',
+      '--- Bridge & Voice ---',
+      `Bridge: ${bridgeMethods}`,
+      `TTS Voices Count: ${installedVoices.length} | Sample: ${voiceLangs}`,
+      '',
+      '--- App State (Secrets Redacted) ---',
+      `AI Brain: ${aiProv} | API Key: ${hasKey ? `SET (len ${keyLen}, REDACTED)` : 'NOT SET'}`,
+      `Zapier Webhook: ${savedWebhook ? `SET (host: ${safeUrlHost(savedWebhook)}, path REDACTED)` : 'NOT SET'}`,
+      `Auto-Publish Checks: YT=${pubYt} IG=${pubIg} Privacy=${pubPriv}`,
+      `Last Webhook Status: ${redactSecrets(webhookStatus)}`,
+      `Public Video URL: ${redactSecrets(pubUrl)}`,
+      `Picked Local Video: ${redactSecrets(pickedInfo)}`,
+      `Socials: ${socials.length} total | ${installed.length} installed | ${linked.length} linked (${linked.join(', ') || 'none'})`,
+      `Queue Selected: ${Array.from(selectedTargets).join(', ') || 'none'}`,
+      '',
+      '--- Recent Ledger (Last 6) ---',
+      recentLedger,
+      '',
+      `--- Errors & Warnings (${allErrors.length}) ---`,
+      allErrors.length ? allErrors.slice(-20).map(x => redactSecrets(x)).join('\n') : '(No errors recorded)',
+      '',
+      `--- Native Logs (${nativeLogs.length}) ---`,
+      nativeLogs.length ? nativeLogs.slice(-20).map(x => redactSecrets(x)).join('\n') : '(No native warnings/errors)',
+      '',
+      `--- Activity Timeline (Last 25 of ${diagLogs.length}) ---`,
+      diagLogs.length ? diagLogs.slice(-25).map(x => redactSecrets(x)).join('\n') : '(Empty)',
+      '=== End Report (API Keys & Webhook URL Auto-Hidden) ==='
+    ];
+    return lines.join('\n');
+  }
+
+  function renderDiagReport() {
+    const box = document.getElementById('diagReportBox');
+    if (box) box.value = buildDebugReport();
+  }
+
+  function copyDiagReport(silentFallbackToast) {
+    const txt = buildDebugReport();
+    const box = document.getElementById('diagReportBox');
+    const st = document.getElementById('diagStatusLine');
+    if (box) box.value = txt;
+
+    if (native && native.copyText) {
+      native.copyText('AI CreatorX Debug Report', txt);
+      if (st) st.textContent = `Copied (${txt.length} chars) · Secrets auto-hidden! Chat mein paste karke bhej do.`;
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => {
+        if (st) st.textContent = `Copied (${txt.length} chars)! Chat mein paste karo.`;
+        toast(silentFallbackToast || 'Report copied! Chat mein paste karo.');
+      }).catch(() => {
+        if (box) { box.focus(); box.select(); }
+        if (st) st.textContent = 'Box select karke Copy dabao.';
+      });
+    } else if (box) {
+      box.focus(); box.select();
+      try { document.execCommand('copy'); } catch {}
+      if (st) st.textContent = 'Report ready — Copy karke chat mein paste karo.';
+      toast('Report ready!');
+    }
+  }
+
+  document.getElementById('openReportBtn').addEventListener('click', () => {
+    goTab('guard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    copyDiagReport('Full Report copied! Chat mein paste karke bhej do.');
+  });
+  document.getElementById('copyDiagBtn').addEventListener('click', () => copyDiagReport());
+  document.getElementById('refreshDiagBtn').addEventListener('click', () => {
+    refreshDeviceInfo();
+    renderDiagReport();
+    document.getElementById('diagStatusLine').textContent = 'Report refreshed!';
+    toast('Report refreshed!');
+  });
+  document.getElementById('shareDiagBtn').addEventListener('click', () => {
+    const txt = buildDebugReport();
+    if (native && native.sharePlainText) native.sharePlainText('AI CreatorX Studio v4.2 Report', txt);
+    else copyDiagReport('Copied — share feature works inside APK!');
+  });
+  document.getElementById('clearDiagBtn').addEventListener('click', () => {
+    diagLogs = [];
+    try { localStorage.removeItem('cx_diag_logs'); } catch {}
+    if (native && native.clearNativeDiagLogs) native.clearNativeDiagLogs();
+    logDiag('BOOT', 'Logs cleared by user');
+    renderDiagReport();
+    document.getElementById('diagStatusLine').textContent = 'Logs cleared!';
+    toast('Error logs cleared!');
+  });
+
   // Init
   renderLedger();
   renderSocialHub();
@@ -1626,5 +1808,6 @@ Optional action object (only when relevant):
   renderThumb();
   refreshDeviceInfo();
   updateBrainBadge();
+  renderDiagReport();
   if (activeDownloadId) pollDownload();
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI CreatorX Studio v4.1</title>
+  <title>AI CreatorX Studio v4.2</title>
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
@@ -11,11 +11,12 @@
     <div class="brand">
       <div class="brand-badge">CX</div>
       <div>
-        <h1>AI CreatorX <span class="ver-tag">v4.1</span></h1>
-        <p id="headerSub" class="header-sub">1-Tap Auto-Publish &middot; 15 Agents &middot; Guard</p>
+        <h1>AI CreatorX <span class="ver-tag">v4.2</span></h1>
+        <p id="headerSub" class="header-sub">Auto-Publish &middot; 15 Agents &middot; Report</p>
       </div>
     </div>
     <div class="hdr-btns">
+      <button id="openReportBtn" class="pill-action pill-info" type="button">Report</button>
       <button id="openGuardBtn" class="pill-action pill-live" type="button">Guard</button>
       <button id="quickHisabBtn" class="pill-action" type="button">Hisab</button>
     </div>
@@ -475,6 +476,20 @@
 
     <!-- GUARD VIEW: RAKSHA (15th AGENT — APK DOWNLOAD, STOP & PHONE SAFETY) -->
     <section id="tab-guard" class="tab-pane">
+      <div id="debugReportCard" class="card confirm-card">
+        <div class="card-kicker">1-Tap Debug Report &middot; Kami / Bug Copy Karke Chat Mein Bhejo</div>
+        <h2 class="card-title">Copy Full App Report</h2>
+        <p class="card-desc">Isse phone details, TTS voices, linked apps, recent errors, console warnings aur last actions <strong>ek hi click mein copy</strong> ho jaate hain. Tumhara <strong>API Key &amp; Webhook URL auto-hidden (REDACTED)</strong> rehta hai — safe to paste!</p>
+        <div class="row-actions">
+          <button id="copyDiagBtn" class="btn btn-primary btn-sm" type="button">Copy Full Report</button>
+          <button id="shareDiagBtn" class="btn btn-secondary btn-sm" type="button">Share Report</button>
+          <button id="refreshDiagBtn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+          <button id="clearDiagBtn" class="btn btn-danger btn-sm" type="button">Clear Logs</button>
+        </div>
+        <textarea id="diagReportBox" rows="8" readonly placeholder="Report generate ho raha hai..."></textarea>
+        <div id="diagStatusLine" class="status-line">Tap "Copy Full Report" aur seedha chat mein paste kar do.</div>
+      </div>
+
       <div class="card hero-card">
         <div class="card-kicker">Raksha (15th Agent) &middot; APK &amp; Phone Safety Guard</div>
         <h2 class="card-title">APK Download, Band &amp; Check</h2>
@@ -497,7 +512,7 @@
         <div class="card-kicker">APK URL Safety Check &amp; Download / Band Karo</div>
         <label class="field">
           <span>APK Direct Download URL</span>
-          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v4.1.apk" />
+          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v4.2.apk" />
         </label>
         <div class="row-actions">
           <button id="checkApkUrlBtn" class="btn btn-secondary btn-sm" type="button">Check Safe/Risky</button>

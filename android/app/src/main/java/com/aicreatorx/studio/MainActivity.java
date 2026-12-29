@@ -29,9 +29,12 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Base64;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -85,6 +88,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private Uri selectedVideoUri = null;
     private String selectedVideoName = "";
     private List<Voice> indianVoices = new ArrayList<>();
+    private final List<String> nativeDiagLogs = Collections.synchronizedList(new ArrayList<>());
+
+    private void addNativeLog(String level, String msg) {
+        String safe = String.valueOf(msg == null ? "" : msg)
+                .replaceAll("https://hooks\\.zapier\\.com/hooks/catch/[^\\s\"')]+", "https://hooks.zapier.com/hooks/catch/[REDACTED]")
+                .replaceAll("AIza[0-9A-Za-z_\\-]{20,}", "[REDACTED_KEY]")
+                .replaceAll("sk-[0-9A-Za-z_\\-]{16,}", "[REDACTED_KEY]");
+        if (safe.length() > 260) safe = safe.substring(0, 260) + "...";
+        String entry = "[" + level + "] " + safe;
+        synchronized (nativeDiagLogs) {
+            nativeDiagLogs.add(entry);
+            while (nativeDiagLogs.size() > 35) nativeDiagLogs.remove(0);
+        }
+        if (webView != null) {
+            callJs("window.__onNativeDiagLog && window.__onNativeDiagLog(" + JSONObject.quote(level) + "," + JSONObject.quote(safe) + ");");
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -115,11 +135,31 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (selectedVideoUri != null) notifyVideoSelected();
                 if (ttsReady) pushVoicesToJs();
             }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                try {
+                    String err = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && error != null)
+                            ? (error.getErrorCode() + " " + error.getDescription())
+                            : "WebView error";
+                    String u = (request != null && request.getUrl() != null) ? request.getUrl().toString() : "";
+                    addNativeLog("WEBERR", err + (u.isEmpty() ? "" : " @ " + u));
+                } catch (Exception ignored) {}
+            }
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> request.grant(request.getResources()));
+            }
+
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage cm) {
+                if (cm != null && (cm.messageLevel() == ConsoleMessage.MessageLevel.ERROR || cm.messageLevel() == ConsoleMessage.MessageLevel.WARNING)) {
+                    addNativeLog("JS-" + cm.messageLevel().name(), cm.message() + " (line " + cm.lineNumber() + ")");
+                }
+                return super.onConsoleMessage(cm);
             }
         });
 
@@ -912,19 +952,57 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
                     int code = conn.getResponseCode();
                     InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+                    StringBuilder snippet = new StringBuilder();
                     if (is != null) {
                         BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-                        while (br.readLine() != null) {}
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            if (snippet.length() < 160) snippet.append(line);
+                        }
                         br.close();
                     }
                     conn.disconnect();
                     boolean ok = code >= 200 && code < 300;
+                    String host = url.getHost();
+                    addNativeLog(ok ? "WEBHOOK" : "WEBHOOK-ERR", host + " -> HTTP " + code + (ok ? "" : (" " + snippet)));
                     String msg = ok ? ("Webhook OK (HTTP " + code + ")!") : ("Webhook error (HTTP " + code + ")");
                     callJs("window.__onWebhookResult && window.__onWebhookResult(" + ok + "," + JSONObject.quote(msg) + ");");
                 } catch (Exception e) {
+                    addNativeLog("WEBHOOK-ERR", String.valueOf(e.getMessage()));
                     callJs("window.__onWebhookResult && window.__onWebhookResult(false," + JSONObject.quote("Webhook failed: " + e.getMessage()) + ");");
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public String getNativeDiagLogs() {
+            JSONArray arr = new JSONArray();
+            synchronized (nativeDiagLogs) {
+                for (String s : nativeDiagLogs) arr.put(s);
+            }
+            return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void clearNativeDiagLogs() {
+            nativeDiagLogs.clear();
+        }
+
+        @JavascriptInterface
+        public void sharePlainText(String subject, String text) {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("text/plain");
+                    if (subject != null && !subject.isEmpty()) {
+                        intent.putExtra(Intent.EXTRA_SUBJECT, subject);
+                    }
+                    intent.putExtra(Intent.EXTRA_TEXT, text != null ? text : "");
+                    startActivity(Intent.createChooser(intent, "Share Report"));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Share sheet nahi khul paya.", Toast.LENGTH_SHORT).show();
+                }
+            });
         }
     }
 }
