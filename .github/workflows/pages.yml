@@ -1,11 +1,12 @@
-name: Deploy to GitHub Pages
+name: build apk
 
 on:
   push:
     branches: ["main"]
   workflow_dispatch:
 
-permissions:
+permissions defaults:
+  
   contents: read
   pages: write
   id-token: write
