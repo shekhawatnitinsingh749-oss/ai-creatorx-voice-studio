@@ -1,16 +1,16 @@
 {
   "brand": "AI CreatorX",
-  "character_style": "Modern cel-shaded Indian male AI creator anime host, dark navy gold+cyan hoodie, headset mic, midnight-navy studio background (#07142e)",
+  "active_edition": "red-orange",
+  "character_style": "Modern cel-shaded Indian male AI creator anime host wearing fiery Crimson Red & Sunset Orange tech hoodie jacket with glowing orange seam accents, headset mic, dark charcoal-navy studio (#100b14)",
   "avatars": {
-    "neutral": "anime_host_neutral.jpg",
-    "hook": "anime_host_hook.jpg",
-    "explaining": "anime_host_explaining.jpg"
+    "neutral": "anime_ro_neutral.jpg",
+    "explaining": "anime_ro_explaining.jpg",
+    "hook": "anime_ro_hook.jpg"
   },
   "voice_presets": [
-    { "id": "anchor", "label": "Deep Confident Anchor", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-6Hz", "rate": "+4%", "sample": "voice_1_confident_anchor.mp3" },
-    { "id": "creator", "label": "Energetic Creator Bro", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-1Hz", "rate": "+10%", "sample": "voice_2_energetic_creator.mp3" },
-    { "id": "cohost", "label": "Warm Hindi Co-Host (Female)", "engine": "edge-tts", "voice": "hi-IN-SwaraNeural", "pitch": "-2Hz", "rate": "+5%", "sample": "voice_3_hindi_cohost_female.mp3" }
+    { "id": "bold_trailer", "label": "Deep Bold Trailer Authority", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-7Hz", "rate": "+2%", "sample": "voice_ro_1_bold_trailer.mp3" },
+    { "id": "viral_reel", "label": "High-Energy Viral Reel", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "+1Hz", "rate": "+8%", "sample": "voice_ro_2_viral_reel.mp3" },
+    { "id": "smooth_pro", "label": "Smooth Pro Studio (Warm Room)", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-4Hz", "rate": "+5%", "sample": "voice_ro_3_smooth_pro.mp3" }
   ],
-  "default_voice": "anchor",
-  "note": "Send a front selfie to regenerate exact face/hair/beard/glasses match, or a clean 30-60s voice recording for ElevenLabs/XTTS personal voice cloning."
+  "default_voice": "bold_trailer"
 }
