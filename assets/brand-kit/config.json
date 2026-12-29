@@ -1,16 +1,22 @@
 {
   "brand": "AI CreatorX",
   "active_edition": "red-orange",
-  "character_style": "Modern cel-shaded Indian male AI creator anime host wearing fiery Crimson Red & Sunset Orange tech hoodie jacket with glowing orange seam accents, headset mic, dark charcoal-navy studio (#100b14)",
+  "character_style": "Modern cel-shaded Indian male AI creator anime host wearing fiery Crimson Red & Sunset Orange tech hoodie jacket with glowing orange seam accents, headset mic, dark charcoal studio (#100b14)",
   "avatars": {
     "neutral": "anime_ro_neutral.jpg",
     "explaining": "anime_ro_explaining.jpg",
     "hook": "anime_ro_hook.jpg"
   },
-  "voice_presets": [
-    { "id": "bold_trailer", "label": "Deep Bold Trailer Authority", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-7Hz", "rate": "+2%", "sample": "voice_ro_1_bold_trailer.mp3" },
-    { "id": "viral_reel", "label": "High-Energy Viral Reel", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "+1Hz", "rate": "+8%", "sample": "voice_ro_2_viral_reel.mp3" },
-    { "id": "smooth_pro", "label": "Smooth Pro Studio (Warm Room)", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-4Hz", "rate": "+5%", "sample": "voice_ro_3_smooth_pro.mp3" }
-  ],
-  "default_voice": "bold_trailer"
+  "locked_voice": {
+    "id": "raftaar_1_1.45x",
+    "label": "1.45x Smooth Normal-Volume Hindi",
+    "engine": "edge-tts",
+    "voice": "hi-IN-MadhurNeural",
+    "pitch": "+0Hz",
+    "rate": "+0%",
+    "atempo": 1.45,
+    "loudnorm": "I=-16:TP=-1.5:LRA=8",
+    "single_continuous_take": true,
+    "sample": "raftaar_1_1.45x.mp3"
+  }
 }
