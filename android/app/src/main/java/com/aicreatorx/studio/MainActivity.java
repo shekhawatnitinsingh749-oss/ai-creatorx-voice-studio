@@ -520,6 +520,48 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
+        public String startMediaDownload(String urlStr, String filename, String mimeType) {
+            JSONObject res = new JSONObject();
+            try {
+                if (urlStr == null || (!urlStr.startsWith("https://") && !urlStr.startsWith("http://"))) {
+                    throw new Exception("Valid http/https URL chahiye.");
+                }
+                String safeName = (filename == null || filename.trim().isEmpty())
+                        ? "aicreatorx-media-" + System.currentTimeMillis() + ".mp4"
+                        : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                String mime = (mimeType == null || mimeType.trim().isEmpty())
+                        ? (safeName.endsWith(".png") ? "image/png" : safeName.endsWith(".jpg") ? "image/jpeg" : "video/mp4")
+                        : mimeType.trim();
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) throw new Exception("DownloadManager unavailable");
+
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(urlStr));
+                req.setTitle(safeName);
+                req.setDescription("AI CreatorX Studio media download");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setAllowedOverMetered(true);
+                req.setAllowedOverRoaming(true);
+                req.setMimeType(mime);
+                try {
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName);
+                } catch (Exception e) {
+                    req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, safeName);
+                }
+                long id = dm.enqueue(req);
+                res.put("ok", true);
+                res.put("id", String.valueOf(id));
+                res.put("fileName", safeName);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Media download shuru: " + safeName, Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                try {
+                    res.put("ok", false);
+                    res.put("error", String.valueOf(e.getMessage()));
+                } catch (Exception ignored) {}
+            }
+            return res.toString();
+        }
+
+        @JavascriptInterface
         public boolean cancelApkDownload(String idStr) {
             try {
                 long id = Long.parseLong(idStr);

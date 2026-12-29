@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI CreatorX Studio v4.0</title>
+  <title>AI CreatorX Studio v4.1</title>
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <div class="brand-badge">CX</div>
       <div>
-        <h1>AI CreatorX <span class="ver-tag">v4.0</span></h1>
-        <p id="headerSub" class="header-sub">Human AI Brain &middot; 15 Working Agents &middot; Guard</p>
+        <h1>AI CreatorX <span class="ver-tag">v4.1</span></h1>
+        <p id="headerSub" class="header-sub">1-Tap Auto-Publish &middot; 15 Agents &middot; Guard</p>
       </div>
     </div>
     <div class="hdr-btns">
@@ -334,18 +334,22 @@
     <!-- TAB 5: VAHAN MULTI-POST QUEUE & CONNECT -->
     <section id="tab-publish" class="tab-pane">
       <div class="card hero-card">
-        <div class="card-kicker">Vahan &middot; 1 Video &rarr; Sabhi Linked Apps (Queue Mode)</div>
+        <div class="card-kicker">Vahan &middot; 1 Video &rarr; Sabhi Linked Apps</div>
         <h2 class="card-title">Multi-Platform Publish Hub</h2>
+        <div class="row-actions">
+          <button id="loadV5Btn" class="btn btn-secondary btn-sm" type="button">Load Latest V5 Pack</button>
+          <button id="downloadV5Btn" class="btn btn-ghost btn-sm" type="button">Download V5 MP4</button>
+        </div>
         <button id="pickVideoBtn" class="btn btn-primary btn-block" type="button">Select 1 Video from Phone</button>
         <div id="pickedVideoInfo" class="picked-info">Koi video selected nahi (Gallery se Share karo ya upar tap karo)</div>
         <label class="field">
           <span>Title (YouTube / Pinterest / Reddit / Medium)</span>
-          <input id="postTitle" type="text" value="1 AI Chat Se 14 Agents Ki Team Kaise Banayi! #Shorts" />
+          <input id="postTitle" type="text" value="अपना खुद का Personal AI Agent, Custom App &amp; Video Editing बनवाइए! #Shorts" />
         </label>
         <label class="field">
           <span>Caption &amp; Hashtags</span>
-          <textarea id="postCaption" rows="3">Ek hi AI chat mein sab kuch mix karne se better hai — har kaam ka ek alag custom agent.
-Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech</textarea>
+          <textarea id="postCaption" rows="3">क्या आपको भी अपना खुद का Personal AI Agent या Custom App चाहिए? AI CreatorX पर Paid Service शुरू!
+कमेंट में "AGENT" लिखिए या Instagram (@aicreatorxofficial) पर DM कीजिए! #AICreatorX #AIAgents #CustomApp #VideoEditing #Shorts</textarea>
         </label>
         <div class="toggle-row">
           <label class="tiny-toggle">
@@ -360,8 +364,59 @@ Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech
       </div>
 
       <div class="card">
+        <div class="card-kicker">1-Tap Cloud Auto-Publish (YouTube + Instagram)</div>
+        <p class="card-desc">Aapke private Zapier Webhook se <strong>background mein auto-publish</strong> (sirf <strong>AI CreatorX</strong>). Webhook URL sirf aapke phone mein save hota hai — GitHub par nahi. ShareChat/Snapchat ke liye niche Share Queue use karo.</p>
+        <div class="toggle-row">
+          <label class="tiny-toggle">
+            <input id="autoPubYt" type="checkbox" checked />
+            <span>YouTube (AICreatorX)</span>
+          </label>
+          <label class="tiny-toggle">
+            <input id="autoPubIg" type="checkbox" checked />
+            <span>Instagram (@aicreatorxofficial)</span>
+          </label>
+        </div>
+        <label class="field">
+          <span>Public MP4 Video URL (https://)</span>
+          <input id="publicVideoUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v5-custom-agents-promo.mp4" />
+        </label>
+        <label class="field">
+          <span>YouTube Thumbnail URL (optional 16:9 PNG/JPG)</span>
+          <input id="publicThumbUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v5-agents-thumb-yt.png" />
+        </label>
+        <label class="field">
+          <span>Tags (comma-separated)</span>
+          <input id="postTags" type="text" value="AI CreatorX, Custom AI Agent, App Development, Video Editing Service, Hindi Tech, Shorts" />
+        </label>
+        <label class="field">
+          <span>YouTube Privacy</span>
+          <select id="autoPubPrivacy">
+            <option value="public" selected>public</option>
+            <option value="unlisted">unlisted</option>
+            <option value="private">private</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Private Zapier Webhook URL (Saved on phone only)</span>
+          <input id="webhookUrl" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
+        </label>
+        <div class="row-actions">
+          <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save Webhook</button>
+          <button id="sendWebhookBtn" class="btn btn-primary btn-sm" type="button">1-Tap Auto-Publish</button>
+        </div>
+        <div id="autoPubConfirmBox" class="warn-box hidden">
+          <div id="autoPubConfirmText">Publish confirm karo?</div>
+          <div class="row-actions" style="margin-top:8px;">
+            <button id="confirmAutoPubBtn" class="btn btn-primary btn-sm" type="button">Confirm &amp; Publish Live</button>
+            <button id="cancelAutoPubBtn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+          </div>
+        </div>
+        <div id="webhookStatus" class="status-line">Ready — Webhook URL save karke 1-Tap Auto-Publish dabao.</div>
+      </div>
+
+      <div class="card">
         <div class="queue-hdr">
-          <div class="card-kicker">Choose Target Platforms (<span id="selectedQueueCount">0</span> selected)</div>
+          <div class="card-kicker">Share Queue for Phone Apps (<span id="selectedQueueCount">0</span> selected)</div>
           <div class="mini-links">
             <button id="selectLinkedQueueBtn" class="mini-btn" type="button">All Linked</button>
             <button id="selectInstalledQueueBtn" class="mini-btn" type="button">All Installed</button>
@@ -370,27 +425,27 @@ Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech
         </div>
         <div id="kidsWarnBox" class="warn-box hidden">Safety Alert: <strong>Kids World</strong> selected hai! AI-tech videos Kids World par mat daalna jab tak intentional na ho.</div>
         <div id="queueTargetsGrid" class="target-grid"></div>
-        <button id="startQueueBtn" class="btn btn-primary btn-block" type="button">Start Multi-Post Queue (Step-by-Step)</button>
+        <button id="startQueueBtn" class="btn btn-primary btn-block" type="button">Start Multi-Post Queue (ShareChat / Snapchat / All)</button>
         <button id="systemShareBtn" class="btn btn-secondary btn-block" type="button">Open Android Share Menu (All Apps)</button>
-      </div>
-
-      <div class="card">
-        <div class="card-kicker">Global Webhook Auto-Flow (Zapier / Make / n8n / Ayrshare)</div>
-        <p class="card-desc">Isse aap ek hi JSON webhook se apni pasand ka cross-poster (Make, n8n, Zapier, Upload-Post, Ayrshare) trigger kar sakte ho — sabhi linked accounts list saath mein jaati hai.</p>
-        <input id="publicVideoUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-12-agents-v2-voiced.mp4" />
-        <input id="webhookUrl" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
-        <button id="sendWebhookBtn" class="btn btn-secondary btn-block" type="button">Trigger Global Auto-Publish Webhook</button>
-        <div id="webhookStatus" class="status-line">Ready</div>
       </div>
 
       <div class="card">
         <div class="card-kicker">Official 1-Time OAuth Connects (Zapier MCP)</div>
         <div class="connect-list">
           <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/FacebookV2CLIAPI?accountId=29078696">
-            <div><strong>Facebook Pages</strong><span>AI CreatorX</span></div><span class="badge-pending">Connect &rarr;</span>
+            <div><strong>Facebook Pages</strong><span>Select: AI Creater X</span></div><span class="badge-pending">Connect &rarr;</span>
           </button>
           <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/PinterestCLIAPI?accountId=29078696">
-            <div><strong>Pinterest</strong><span>Create Pins</span></div><span class="badge-pending">Connect &rarr;</span>
+            <div><strong>Pinterest</strong><span>Create Pins (2:3)</span></div><span class="badge-pending">Connect &rarr;</span>
+          </button>
+          <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/BufferCLIAPI?accountId=29078696">
+            <div><strong>Buffer Hub</strong><span>Multi-platform poster</span></div><span class="badge-pending">Connect &rarr;</span>
+          </button>
+          <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/MetricoolCLIAPI?accountId=29078696">
+            <div><strong>Metricool Hub</strong><span>Multi-platform poster</span></div><span class="badge-pending">Connect &rarr;</span>
+          </button>
+          <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/App232404CLIAPI?accountId=29078696">
+            <div><strong>Publer Hub</strong><span>Multi-platform poster</span></div><span class="badge-pending">Connect &rarr;</span>
           </button>
           <button class="connect-btn" data-url="https://mcp.zapier.com/api/v1/connect-auth/YouTubeV4CLIAPI?accountId=29078696">
             <div><strong>YouTube (Kids World)</strong><span>Separate Google Account</span></div><span class="badge-pending">Connect &rarr;</span>
@@ -442,7 +497,7 @@ Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech
         <div class="card-kicker">APK URL Safety Check &amp; Download / Band Karo</div>
         <label class="field">
           <span>APK Direct Download URL</span>
-          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v4.0.apk" />
+          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v4.1.apk" />
         </label>
         <div class="row-actions">
           <button id="checkApkUrlBtn" class="btn btn-secondary btn-sm" type="button">Check Safe/Risky</button>

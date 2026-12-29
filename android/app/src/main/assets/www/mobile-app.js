@@ -1312,26 +1312,121 @@ Optional action object (only when relevant):
   }
   document.querySelectorAll('[data-url]').forEach(btn => btn.addEventListener('click', () => openExternal(btn.dataset.url)));
 
-  document.getElementById('webhookUrl').value = settings.webhookUrl || '';
-  document.getElementById('sendWebhookBtn').addEventListener('click', () => {
-    const url = document.getElementById('webhookUrl').value.trim();
-    if (!url) { toast('Webhook URL daalo!'); return; }
-    settings.webhookUrl = url; saveSettings();
-    const payload = JSON.stringify({
-      brand: 'AI CreatorX',
-      title: document.getElementById('postTitle').value.trim(),
-      caption: document.getElementById('postCaption').value.trim(),
-      videoUrl: document.getElementById('publicVideoUrl').value.trim(),
-      selectedPlatforms: socials.filter(s => selectedTargets.has(s.id)).map(s => ({ id: s.id, name: s.name, handle: s.handle || '', pkg: s.pkg || '' })),
-      timestamp: new Date().toISOString()
-    });
-    document.getElementById('webhookStatus').textContent = 'Triggering webhook...';
-    if (native && native.triggerWebhook) native.triggerWebhook(url, payload);
-    else document.getElementById('webhookStatus').textContent = 'Webhook works inside APK.';
+  const V5_PACK = {
+    title: 'अपना खुद का Personal AI Agent, Custom App & Video Editing बनवाइए! #Shorts',
+    caption: 'क्या आपको भी अपना खुद का Personal AI Agent या Custom App चाहिए जो आपका रोज़ का काम आसान बना दे? 🚀\n\nAI CreatorX पर अब उपलब्ध है Paid Personal Service — सब कुछ आपके नियम, आपकी भाषा और आपके कंट्रोल के साथ:\n✅ Custom AI Agents (Script, Thumbnail, Caption, Research, Planning, Budget & DM/Comment Drafts)\n✅ Custom Android APK / Web App / Study & Mini-Game Apps\n✅ Pro Video Editing, Reels, Shorts & Thumbnails\n✅ कोई भी दूसरी डिजिटल सर्विस — बस अपना काम बताइए!\n\nअपना ऑर्डर या जानकारी के लिए अभी कमेंट में "AGENT" लिखिए या Instagram (@aicreatorxofficial) पर डायरेक्ट DM कीजिए! 📩\n\n#AICreatorX #AIAgents #CustomApp #VideoEditing #HindiTech #ContentCreatorIndia #AITools #Shorts',
+    tags: 'AI CreatorX, Custom AI Agent, App Development, Video Editing Service, Hindi Tech, AI Agents India, Shorts',
+    videoUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v5-custom-agents-promo.mp4',
+    thumbUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v5-agents-thumb-yt.png'
+  };
+
+  document.getElementById('loadV5Btn').addEventListener('click', () => {
+    document.getElementById('postTitle').value = V5_PACK.title;
+    document.getElementById('postCaption').value = V5_PACK.caption;
+    document.getElementById('postTags').value = V5_PACK.tags;
+    document.getElementById('publicVideoUrl').value = V5_PACK.videoUrl;
+    document.getElementById('publicThumbUrl').value = V5_PACK.thumbUrl;
+    toast('Latest V5 Pack loaded! Ab auto-publish ya share karo.');
   });
+
+  document.getElementById('downloadV5Btn').addEventListener('click', () => {
+    if (native && native.startMediaDownload) {
+      native.startMediaDownload(V5_PACK.videoUrl, 'ai-creatorx-v5-custom-agents-promo.mp4', 'video/mp4');
+      addTask('vahan', 'Downloading V5 MP4 to Downloads', 'Done');
+    } else {
+      openExternal(V5_PACK.videoUrl);
+    }
+  });
+
+  let pendingAutoPubPayload = '';
+  let pendingAutoPubSummary = '';
+  document.getElementById('webhookUrl').value = settings.webhookUrl || '';
+
+  document.getElementById('saveWebhookBtn').addEventListener('click', () => {
+    const url = document.getElementById('webhookUrl').value.trim();
+    if (!url || !url.startsWith('https://')) { toast('Valid https:// Zapier webhook URL daalo!'); return; }
+    settings.webhookUrl = url; saveSettings();
+    document.getElementById('webhookStatus').textContent = 'Webhook saved locally on phone (never uploaded to GitHub).';
+    toast('Webhook saved on phone!');
+  });
+
+  function buildAutoPublishRequest() {
+    const url = document.getElementById('webhookUrl').value.trim();
+    const videoUrl = document.getElementById('publicVideoUrl').value.trim();
+    const platforms = [];
+    if (document.getElementById('autoPubYt').checked) platforms.push('youtube');
+    if (document.getElementById('autoPubIg').checked) platforms.push('instagram');
+    if (!url || !url.startsWith('https://')) return { err: 'Pehle private Zapier Webhook URL daalo!' };
+    if (!videoUrl || (!videoUrl.startsWith('https://') && !videoUrl.startsWith('http://'))) return { err: 'Valid public http/https MP4 video URL daalo!' };
+    if (!platforms.length) return { err: 'Kam se kam 1 platform tick karo (YouTube / Instagram)!' };
+
+    const tags = document.getElementById('postTags').value
+      .split(',')
+      .map(t => t.trim())
+      .filter(Boolean);
+    const privacy = document.getElementById('autoPubPrivacy').value || 'public';
+    const title = document.getElementById('postTitle').value.trim();
+    const caption = document.getElementById('postCaption').value.trim();
+    const thumbUrl = document.getElementById('publicThumbUrl').value.trim();
+
+    return {
+      url,
+      platforms,
+      privacy,
+      summary: `AI CreatorX ONLY -> ${platforms.map(p => p === 'youtube' ? 'YouTube (AICreatorX)' : 'Instagram (@aicreatorxofficial)').join(' + ')} | Privacy: ${privacy} | Title: "${title.slice(0, 52)}"`,
+      payload: JSON.stringify({
+        brand: 'AI CreatorX',
+        confirmed: true,
+        videoUrl,
+        thumbnailUrl: thumbUrl,
+        title,
+        caption,
+        tags,
+        platforms,
+        privacyStatus: privacy,
+        timestamp: new Date().toISOString()
+      })
+    };
+  }
+
+  document.getElementById('sendWebhookBtn').addEventListener('click', () => {
+    const req = buildAutoPublishRequest();
+    if (req.err) {
+      document.getElementById('webhookStatus').textContent = req.err;
+      toast(req.err);
+      return;
+    }
+    settings.webhookUrl = req.url; saveSettings();
+    pendingAutoPubPayload = req.payload;
+    pendingAutoPubSummary = req.summary;
+    document.getElementById('autoPubConfirmText').textContent = `Live publish confirm karo? ${req.summary}`;
+    document.getElementById('autoPubConfirmBox').classList.remove('hidden');
+  });
+
+  document.getElementById('cancelAutoPubBtn').addEventListener('click', () => {
+    pendingAutoPubPayload = '';
+    document.getElementById('autoPubConfirmBox').classList.add('hidden');
+    document.getElementById('webhookStatus').textContent = 'Cancelled — koi video publish nahi hua.';
+  });
+
+  document.getElementById('confirmAutoPubBtn').addEventListener('click', () => {
+    const url = (settings.webhookUrl || document.getElementById('webhookUrl').value || '').trim();
+    document.getElementById('autoPubConfirmBox').classList.add('hidden');
+    if (!url || !pendingAutoPubPayload) { toast('Dubara 1-Tap Auto-Publish dabao.'); return; }
+    document.getElementById('webhookStatus').textContent = 'Sending to Zapier Auto-Publisher...';
+    if (native && native.triggerWebhook) native.triggerWebhook(url, pendingAutoPubPayload);
+    else document.getElementById('webhookStatus').textContent = 'Cloud Auto-Publish works inside installed APK v4.1.';
+    pendingAutoPubPayload = '';
+  });
+
   window.__onWebhookResult = (ok, msg) => {
-    document.getElementById('webhookStatus').textContent = msg;
-    if (ok) addTask('vahan', 'Global webhook triggered', 'Done');
+    document.getElementById('webhookStatus').textContent = ok
+      ? `${msg} · Sent: ${pendingAutoPubSummary || 'AI CreatorX'} (Check YouTube/IG in ~1-2 min)`
+      : msg;
+    if (ok) {
+      addTask('vahan', '1-Tap Auto-Publish sent (' + (pendingAutoPubSummary || 'AI CreatorX').slice(0, 48) + ')', 'Done');
+      playQueue([{ id: 'vahan', text: 'Done bhai! Auto-publish request Zapier ko bhej di hai. 1 se 2 minute mein AI CreatorX par check kar lena!' }]);
+    }
   };
 
   document.getElementById('aiProvider').value = settings.aiProvider || 'local';
