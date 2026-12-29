@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -12,10 +13,14 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -24,6 +29,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -33,7 +39,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
     private static final int REQ_PICK_VIDEO = 1001;
@@ -45,20 +54,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean ttsReady = false;
     private Uri selectedVideoUri = null;
     private String selectedVideoName = "";
+    private List<Voice> indianVoices = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         if (getWindow() != null) {
-            getWindow().setStatusBarColor(Color.parseColor("#101214"));
-            getWindow().setNavigationBarColor(Color.parseColor("#101214"));
+            getWindow().setStatusBarColor(Color.parseColor("#0f1114"));
+            getWindow().setNavigationBarColor(Color.parseColor("#0f1114"));
         }
 
         tts = new TextToSpeech(this, this);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#101214"));
+        webView.setBackgroundColor(Color.parseColor("#0f1114"));
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -72,9 +82,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (selectedVideoUri != null) {
-                    notifyVideoSelected();
-                }
+                if (selectedVideoUri != null) notifyVideoSelected();
+                if (ttsReady) pushVoicesToJs();
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -115,6 +124,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts.setLanguage(new Locale("en", "IN"));
             }
+            indexVoices();
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override
                 public void onStart(String utteranceId) {}
@@ -126,15 +136,52 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
                 @Override
                 public void onError(String utteranceId) {
-                    callJs("window.__onNativeTtsError && window.__onNativeTtsError(" + JSONObject.quote("TTS error on " + utteranceId) + ");");
+                    callJs("window.__onNativeTtsError && window.__onNativeTtsError(" + JSONObject.quote("TTS error: " + utteranceId) + ");");
                 }
             });
             ttsReady = true;
-            callJs("window.__onNativeTtsReady && window.__onNativeTtsReady(true);");
+            pushVoicesToJs();
         } else {
             ttsReady = false;
-            callJs("window.__onNativeTtsReady && window.__onNativeTtsReady(false);");
+            callJs("window.__onNativeTtsReady && window.__onNativeTtsReady(false, []);");
         }
+    }
+
+    private void indexVoices() {
+        indianVoices.clear();
+        try {
+            Set<Voice> all = tts.getVoices();
+            if (all == null) return;
+            for (Voice v : all) {
+                if (v == null || v.getLocale() == null) continue;
+                String lang = v.getLocale().toLanguageTag().toLowerCase();
+                if (lang.startsWith("hi") || lang.equals("en-in") || lang.startsWith("en-")) {
+                    indianVoices.add(v);
+                }
+            }
+            indianVoices.sort(Comparator.comparingInt((Voice v) -> {
+                String l = v.getLocale().toLanguageTag().toLowerCase();
+                if (l.startsWith("hi-in")) return 0;
+                if (l.equals("en-in")) return 1;
+                if (l.startsWith("en-")) return 2;
+                return 3;
+            }).thenComparing(Voice::getName));
+        } catch (Exception ignored) {}
+    }
+
+    private void pushVoicesToJs() {
+        JSONArray arr = new JSONArray();
+        for (int i = 0; i < Math.min(indianVoices.size(), 40); i++) {
+            Voice v = indianVoices.get(i);
+            try {
+                JSONObject o = new JSONObject();
+                o.put("name", v.getName());
+                o.put("lang", v.getLocale().toLanguageTag());
+                o.put("offline", !v.isNetworkConnectionRequired());
+                arr.put(o);
+            } catch (Exception ignored) {}
+        }
+        callJs("window.__onNativeTtsReady && window.__onNativeTtsReady(true, " + arr.toString() + ");");
     }
 
     private void callJs(String script) {
@@ -173,7 +220,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         } else if (requestCode == REQ_VOICE_INPUT && resultCode == RESULT_OK && data != null) {
             ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (results != null && !results.isEmpty()) {
-                callJs("window.__onNativeSpeechResult && window.__onNativeSpeechResult(" + JSONObject.quote(results.get(0)) + ");");
+                JSONArray arr = new JSONArray();
+                for (int i = 0; i < Math.min(results.size(), 3); i++) {
+                    arr.put(results.get(i));
+                }
+                callJs("window.__onNativeSpeechCandidates && window.__onNativeSpeechCandidates(" + arr.toString() + ");");
             }
         }
     }
@@ -198,32 +249,51 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     public class AndroidBridge {
         @JavascriptInterface
-        public boolean isAvailable() {
-            return true;
+        public boolean isAvailable() { return true; }
+
+        @JavascriptInterface
+        public boolean isTtsReady() { return ttsReady; }
+
+        @JavascriptInterface
+        public void refreshVoices() {
+            runOnUiThread(() -> {
+                if (ttsReady) {
+                    indexVoices();
+                    pushVoicesToJs();
+                }
+            });
         }
 
         @JavascriptInterface
-        public boolean isTtsReady() {
-            return ttsReady;
-        }
-
-        @JavascriptInterface
-        public void speak(String text, float pitch, float rate, String langTag, String utterId) {
+        public void speak(String text, float pitch, float rate, String langTag, String voiceName, String utterId) {
             if (!ttsReady || tts == null) {
                 callJs("window.__onNativeTtsError && window.__onNativeTtsError('Android TTS not ready');");
                 return;
             }
             runOnUiThread(() -> {
                 try {
-                    Locale loc = (langTag != null && langTag.startsWith("hi"))
-                            ? new Locale("hi", "IN")
-                            : new Locale("en", "IN");
-                    int avail = tts.isLanguageAvailable(loc);
-                    if (avail >= TextToSpeech.LANG_AVAILABLE) {
-                        tts.setLanguage(loc);
+                    Voice selected = null;
+                    if (voiceName != null && !voiceName.isEmpty()) {
+                        for (Voice v : indianVoices) {
+                            if (v.getName().equals(voiceName)) {
+                                selected = v;
+                                break;
+                            }
+                        }
+                    }
+                    if (selected != null) {
+                        tts.setVoice(selected);
+                    } else {
+                        Locale loc = (langTag != null && langTag.startsWith("hi"))
+                                ? new Locale("hi", "IN")
+                                : new Locale("en", "IN");
+                        int avail = tts.isLanguageAvailable(loc);
+                        if (avail >= TextToSpeech.LANG_AVAILABLE) {
+                            tts.setLanguage(loc);
+                        }
                     }
                     tts.setPitch(Math.max(0.55f, Math.min(1.65f, pitch)));
-                    tts.setSpeechRate(Math.max(0.65f, Math.min(1.6f, rate)));
+                    tts.setSpeechRate(Math.max(0.7f, Math.min(1.55f, rate)));
                     Bundle params = new Bundle();
                     tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utterId != null ? utterId : "msg");
                 } catch (Exception e) {
@@ -245,14 +315,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
                         checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO_PERM);
-                    Toast.makeText(MainActivity.this, "Mic permission allow karo, phir dubara tap karo!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Mic permission Allow karo, phir dubara tap karo!", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 try {
+                    String lang = (langTag != null && !langTag.isEmpty()) ? langTag : "en-IN";
                     Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag != null ? langTag : "hi-IN");
-                    intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "AI CreatorX Squad se boliye...");
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
+                    intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+                    intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L);
+                    intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "AI CreatorX Head sun raha hai (" + lang + ")...");
                     startActivityForResult(intent, REQ_VOICE_INPUT);
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this, "Voice input unavailable on this phone.", Toast.LENGTH_SHORT).show();
@@ -272,11 +346,38 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
+        public void savePngToGallery(String dataUrl, String filename) {
+            new Thread(() -> {
+                try {
+                    String b64 = dataUrl.contains(",") ? dataUrl.substring(dataUrl.indexOf(",") + 1) : dataUrl;
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    String safeName = (filename == null || filename.isEmpty()) ? "aicreatorx-thumb.png" : filename;
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                    cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/AICreatorX");
+                    }
+                    Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                    if (uri == null) throw new Exception("MediaStore returned null");
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        if (os == null) throw new Exception("Output stream null");
+                        os.write(bytes);
+                    }
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved to Gallery: Pictures/AICreatorX/" + safeName, Toast.LENGTH_LONG).show());
+                    callJs("window.__onPngSaved && window.__onPngSaved(true," + JSONObject.quote(safeName) + ");");
+                } catch (Exception e) {
+                    callJs("window.__onPngSaved && window.__onPngSaved(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void copyText(String label, String text) {
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "Caption", text != null ? text : ""));
+                    cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "Text", text != null ? text : ""));
                     Toast.makeText(MainActivity.this, "Copied: " + (label != null ? label : "text"), Toast.LENGTH_SHORT).show();
                 }
             });
@@ -295,7 +396,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         cm.setPrimaryClip(ClipData.newPlainText("AI CreatorX Caption", caption));
                     }
                 }
-
                 Intent shareIntent = new Intent(Intent.ACTION_SEND);
                 shareIntent.setType("video/*");
                 shareIntent.putExtra(Intent.EXTRA_STREAM, selectedVideoUri);
@@ -306,14 +406,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     shareIntent.setPackage(pkg);
                     try {
                         startActivity(shareIntent);
-                        Toast.makeText(MainActivity.this, label + " opened! Caption clipboard mein copy hai — paste & post!", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, label + " khul gaya! Caption copy hai — paste & post!", Toast.LENGTH_LONG).show();
                         return;
                     } catch (Exception ignored) {
                         shareIntent.setPackage(null);
                         Toast.makeText(MainActivity.this, label + " app nahi mila — share menu khol rahe hain!", Toast.LENGTH_SHORT).show();
                     }
                 }
-                startActivity(Intent.createChooser(shareIntent, "Share video to all platforms"));
+                startActivity(Intent.createChooser(shareIntent, "Share video to platform"));
             });
         }
 
@@ -321,10 +421,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         public void openUrl(String url) {
             runOnUiThread(() -> {
                 try {
-                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    startActivity(i);
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Could not open link.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Link nahi khul paya.", Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -345,14 +444,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         os.write(bytes);
                     }
                     int code = conn.getResponseCode();
-                    BufferedReader br = new BufferedReader(new InputStreamReader(
-                            code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream(),
-                            StandardCharsets.UTF_8
-                    ));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    br.close();
+                    java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+                    if (is != null) {
+                        BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+                        while (br.readLine() != null) {}
+                        br.close();
+                    }
                     conn.disconnect();
                     boolean ok = code >= 200 && code < 300;
                     String msg = ok ? ("Webhook OK (HTTP " + code + ")!") : ("Webhook error (HTTP " + code + ")");
