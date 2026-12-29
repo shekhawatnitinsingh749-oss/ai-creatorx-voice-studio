@@ -1,16 +1,17 @@
 (function () {
   const native = window.AndroidNative || null;
 
-  // Head + 14 Specialist Agents
+  // Head + 15 Specialist Agents
   const AGENTS = [
     { id: 'head', name: 'Strict Head', role: 'Boss Commander & Hisab', av: '', mono: 'HQ', pitch: 0.92, rate: 1.0, kws: ['head', 'hisab', 'हिसाब', 'report', 'रिपोर्ट', 'status', 'स्टेटस', 'team', 'टीम'] },
+    { id: 'raksha', name: 'Raksha', role: 'APK & Phone Guard', av: '', mono: 'RK', pitch: 0.88, rate: 0.98, kws: ['raksha', 'रक्षा', 'apk', 'एपीके', 'download', 'डाउनलोड', 'band', 'बंद', 'cancel', 'install', 'इंस्टॉल', 'uninstall', 'safe', 'सेफ', 'virus', 'permission', 'compatible', 'phone', 'फोन', 'sahi', 'सही'] },
     { id: 'zinko', name: 'Zinko', role: 'All-Channel DMs', av: './assets/avatars/zinko.jpg', pitch: 1.2, rate: 1.07, kws: ['zinko', 'जिंको', 'dm', 'डीएम', 'comment', 'कमेंट', 'instagram', 'इंस्टाग्राम', 'इंस्टा', 'insta', 'message', 'मैसेज'] },
     { id: 'katha', name: 'Katha', role: 'Script Writer', av: './assets/avatars/katha.jpg', pitch: 1.15, rate: 1.04, kws: ['katha', 'कथा', 'script', 'स्क्रिप्ट', 'hook', 'हुक', 'story', 'कहानी'] },
     { id: 'rango', name: 'Rango', role: 'Thumbnail Maker', av: './assets/avatars/rango.jpg', pitch: 1.1, rate: 1.03, kws: ['rango', 'रंगो', 'thumbnail', 'थंबनेल', 'थम्बनेल', 'cover', 'कवर', 'poster', 'design'] },
     { id: 'synco', name: 'Synco', role: 'Captions & Edits', av: './assets/avatars/synco.jpg', pitch: 1.01, rate: 1.04, kws: ['synco', 'सिंको', 'caption', 'कैप्शन', 'edit', 'एडिट', 'hashtag', 'video', 'वीडियो', 'reel', 'रील'] },
     { id: 'vahan', name: 'Vahan', role: 'Upload & Publish', av: '', mono: 'VH', pitch: 0.96, rate: 1.02, kws: ['vahan', 'वाहन', 'upload', 'अपलोड', 'publish', 'पब्लिश', 'post', 'पोस्ट', 'share', 'शेयर', 'bhej', 'भेज', 'sharechat', 'शेयरचैट', 'snapchat', 'स्नैपचैट', 'moj', 'josh', 'telegram', 'whatsapp', 'link', 'लिंक', 'connect', 'जोड़ो', 'jodo', 'apps', 'queue'] },
     { id: 'khel', name: 'Khel', role: 'Game Developer', av: '', mono: 'KH', pitch: 1.07, rate: 1.06, kws: ['khel', 'खेल', 'game', 'गेम', 'unity', 'godot', 'canvas', 'play'] },
-    { id: 'tarka', name: 'Tarka', role: 'Coding Lead', av: './assets/avatars/tarka.jpg', pitch: 0.9, rate: 1.01, kws: ['tarka', 'तर्क', 'code', 'कोड', 'coding', 'कोडिंग', 'bug', 'बग', 'apk', 'app', 'ऐप', 'website'] },
+    { id: 'tarka', name: 'Tarka', role: 'Coding Lead', av: './assets/avatars/tarka.jpg', pitch: 0.9, rate: 1.01, kws: ['tarka', 'तर्क', 'code', 'कोड', 'coding', 'कोडिंग', 'bug', 'बग', 'website'] },
     { id: 'aaroh', name: 'Aaroh', role: 'YouTube SEO', av: './assets/avatars/aaroh.jpg', pitch: 0.97, rate: 0.99, kws: ['aaroh', 'आरोह', 'youtube', 'यूट्यूब', 'yt', 'shorts', 'kids', 'title', 'seo'] },
     { id: 'numo', name: 'Numo', role: 'Analytics', av: './assets/avatars/numo.jpg', pitch: 0.86, rate: 0.96, kws: ['numo', 'न्यूमो', 'facebook', 'फेसबुक', 'fb', 'analytics', 'views', 'व्यूज', 'stats'] },
     { id: 'khojo', name: 'Khojo', role: 'Research', av: './assets/avatars/khojo.jpg', pitch: 1.02, rate: 1.0, kws: ['khojo', 'खोजो', 'research', 'रिसर्च', 'compare', 'search', 'linkedin', 'reddit', 'discord', 'tiktok', 'bluesky'] },
@@ -151,9 +152,12 @@
     if (name === 'create') renderThumb();
     if (name === 'links') renderSocialHub();
     if (name === 'publish') renderQueueTargets();
+    if (name === 'guard') { refreshDeviceInfo(); renderGuardApps(); }
   }
   document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => goTab(btn.dataset.tab)));
   document.getElementById('jumpLinksBtn').addEventListener('click', () => goTab('links'));
+  document.getElementById('openGuardBtn').addEventListener('click', () => goTab('guard'));
+  document.getElementById('jumpGuardBtn').addEventListener('click', () => goTab('guard'));
 
   // ---------- HEAD ACCOUNTABILITY LEDGER ----------
   function addTask(agentId, title, status = 'Draft Ready') {
@@ -853,6 +857,11 @@
   function smartReply(agent, text) {
     const low = text.toLowerCase();
     if (agent.id === 'head') return buildHisabSpeech();
+    if (agent.id === 'raksha') {
+      addTask('raksha', 'APK safety / device check: ' + text.slice(0, 45));
+      setTimeout(() => goTab('guard'), 900);
+      return buildRakshaSpeech();
+    }
     if (agent.id === 'zinko') {
       addTask('zinko', 'DM / comment triage: ' + text.slice(0, 50));
       return 'Zinko ready hai Boss! Instagram, Facebook aur YouTube comments paste karo — draft reply turant bana dunga. Bina OK send nahi hoga.';
@@ -897,7 +906,7 @@
     const key = (settings.aiKey || '').trim();
     if (provider !== 'local' && key) {
       try {
-        const prompt = `You are Strict Head coordinating 14 agents for AI CreatorX (${socials.filter(s => s.linked).length} linked social apps including ShareChat/Snapchat/IG/YT). Target: ${targetAgent}. Answer user in natural short Hinglish (max 2 sentences per speaker). NEVER claim you posted/sent anything automatically. Return ONLY JSON array: [{"id":"vahan","text":"..."}]. User said: ${text}`;
+        const prompt = `You are Strict Head coordinating 15 agents (including Raksha APK & Phone Guard) for AI CreatorX (${socials.filter(s => s.linked).length} linked social apps). Target: ${targetAgent}. Answer user in natural short Hinglish (max 2 sentences per speaker). NEVER claim you posted/installed/uninstalled anything automatically. Return ONLY JSON array: [{"id":"raksha","text":"..."}]. User said: ${text}`;
         let out = '[]';
         if (provider === 'gemini') {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
@@ -928,7 +937,7 @@
     const low = text.toLowerCase();
     let chosen;
     if (targetAgent !== 'all') chosen = [AGENTS.find(a => a.id === targetAgent) || AGENTS[0]];
-    else if (/sab|sabhi|all|सब|सभी|roll/.test(low)) chosen = ['head', 'zinko', 'katha', 'rango', 'synco', 'vahan', 'khel', 'tarka'].map(id => AGENTS.find(a => a.id === id));
+    else if (/sab|sabhi|all|सब|सभी|roll/.test(low)) chosen = ['head', 'raksha', 'zinko', 'katha', 'rango', 'synco', 'vahan', 'khel', 'tarka'].map(id => AGENTS.find(a => a.id === id));
     else {
       const m = AGENTS.find(a => a.kws.some(k => low.includes(k)));
       chosen = m ? [m] : [AGENTS[0]];
@@ -964,7 +973,8 @@
   });
   document.getElementById('rollCallBtn').addEventListener('click', () => {
     playQueue([
-      { id: 'head', text: 'Strict Head v3 roll call shuru!' },
+      { id: 'head', text: 'Strict Head v3.1 roll call shuru!' },
+      { id: 'raksha', text: 'Raksha ready — APK download, stop aur phone safety check!' },
       { id: 'zinko', text: 'Zinko ready — sabhi channels ke DM drafts!' },
       { id: 'katha', text: 'Katha ready — hooks aur scripts!' },
       { id: 'rango', text: 'Rango ready — PNG thumbnails!' },
@@ -1170,9 +1180,193 @@
     saveSettings(); toast('Saved locally on phone!');
   });
 
+  // ---------- RAKSHA: APK DOWNLOAD, STOP, COMPATIBILITY & SAFETY GUARD ----------
+  let lastDevInfo = null;
+  let activeDownloadId = localStorage.getItem('cx_raksha_dl_id') || '';
+  let dlPollTimer = null;
+
+  function refreshDeviceInfo() {
+    if (!native || !native.getDeviceInfo) {
+      document.getElementById('devCompatLine').textContent = 'Browser mode — install APK on phone for live Android/ABI/RAM/Storage check.';
+      return;
+    }
+    try {
+      const d = JSON.parse(native.getDeviceInfo());
+      lastDevInfo = d;
+      document.getElementById('devAndroid').textContent = 'v' + (d.android || '?');
+      document.getElementById('devAbi').textContent = (d.abi || '?').replace('arm64-v8a', 'arm64').replace('armeabi-v7a', 'arm32');
+      document.getElementById('devRam').textContent = (d.ramFreeGb || '?') + 'G';
+      document.getElementById('devStorage').textContent = (d.storageFreeGb || '?') + 'G';
+      const permTxt = d.canInstallUnknown ? 'Install Unknown Apps: ON' : 'Install Unknown Apps: OFF (Fix button dabao!)';
+      document.getElementById('devCompatLine').textContent = `${d.model} · SDK ${d.sdk} · Best APK variant: ${d.abi} (ya universal) · ${permTxt}`;
+    } catch (e) {
+      document.getElementById('devCompatLine').textContent = 'Phone info error: ' + e.message;
+    }
+  }
+
+  function buildRakshaSpeech() {
+    refreshDeviceInfo();
+    if (!lastDevInfo) {
+      return 'Raksha ready hai Boss! Guard tab khol diya hai — APK URL paste karke safe ya risky check karo, download start ya band karo, aur install se pehle permissions scan karo.';
+    }
+    const perm = lastDevInfo.canInstallUnknown ? 'on' : 'off';
+    return `Raksha report Boss! Aapka phone Android ${lastDevInfo.android}, CPU ${lastDevInfo.abi} hai, aur ${lastDevInfo.storageFreeGb} GB free storage hai. Install permission abhi ${perm} hai. Sirf HTTPS official ya universal APK install karna!`;
+  }
+
+  function evaluateApkUrl(rawUrl) {
+    const u = (rawUrl || '').trim();
+    const low = u.toLowerCase();
+    const reasons = [];
+    let score = 'SAFE';
+    if (!u) return { score: 'CAUTION', msg: 'Pehle koi APK URL daalo.' };
+    if (low.startsWith('http://')) { score = 'STOP'; reasons.push('Unsafe HTTP link (HTTPS nahi hai)'); }
+    if (!low.startsWith('https://') && !low.startsWith('http://')) { score = 'STOP'; reasons.push('Valid web URL nahi hai'); }
+    if (/^https?:\/\/\d+\.\d+\.\d+\.\d+/.test(low)) { score = 'STOP'; reasons.push('Raw IP address — suspicious!'); }
+    if (/(mod|hack|crack|premium-free|unlimited|patched|unlocked|cheat|lucky-?patcher)/.test(low)) {
+      score = 'STOP'; reasons.push('Modded/cracked APK keyword detected — virus/ban risk!');
+    }
+    if (/(bit\.ly|tinyurl|rb\.gy|t\.co|shorturl|is\.gd)/.test(low) && score !== 'STOP') {
+      score = 'CAUTION'; reasons.push('Shortened link — asli domain chhupa hai');
+    }
+    const trusted = /(github\.com|githubusercontent\.com|github\.io|f-droid\.org|apkmirror\.com|play\.google\.com)/.test(low);
+    if (trusted && score === 'SAFE') reasons.push('Trusted source domain');
+    else if (!trusted && score === 'SAFE') { score = 'CAUTION'; reasons.push('Unknown third-party domain — install se pehle inspect karo'); }
+    if (!/\.(apk|zip)(\?|$)/.test(low) && score !== 'STOP') {
+      score = 'CAUTION'; reasons.push('Direct .apk/.zip link nahi lag raha');
+    }
+    const abiHint = lastDevInfo ? ` · Best for your phone: ${lastDevInfo.abi} ya universal` : '';
+    return { score, msg: `${score}: ${reasons.join(' · ')}${abiHint}` };
+  }
+
+  document.getElementById('refreshDevBtn').addEventListener('click', refreshDeviceInfo);
+  document.getElementById('fixInstallPermBtn').addEventListener('click', () => {
+    if (native && native.openInstallSettings) native.openInstallSettings();
+    else toast('Phone Settings -> Apps -> Install unknown apps -> Chrome/Files Allow karo.');
+  });
+  document.getElementById('rakshaSpeakBtn').addEventListener('click', () => playQueue([{ id: 'raksha', text: buildRakshaSpeech() }]));
+  document.getElementById('checkApkUrlBtn').addEventListener('click', () => {
+    const res = evaluateApkUrl(document.getElementById('apkUrlInput').value);
+    document.getElementById('apkVerdictBox').textContent = res.msg;
+    addTask('raksha', `URL checked (${res.score}): ${document.getElementById('apkUrlInput').value.slice(0, 42)}`, 'Done');
+    toast(res.score === 'STOP' ? 'Risky link! Mat download karo.' : res.score + ' verdict ready');
+  });
+
+  function pollDownload() {
+    clearInterval(dlPollTimer);
+    if (!activeDownloadId || !native || !native.getDownloadStatus) return;
+    dlPollTimer = setInterval(() => {
+      try {
+        const s = JSON.parse(native.getDownloadStatus(activeDownloadId));
+        const kb = Math.round((s.done || 0) / 1024);
+        const tot = s.total > 0 ? ` / ${Math.round(s.total / 1024)} KB` : '';
+        document.getElementById('dlProgressLine').textContent = `Download #${activeDownloadId}: ${s.status} (${kb} KB${tot})`;
+        if (['SUCCESS', 'FAILED', 'STOPPED', 'ERROR'].includes(s.status)) {
+          clearInterval(dlPollTimer);
+          if (s.status === 'SUCCESS') addTask('raksha', 'APK download complete #' + activeDownloadId, 'Done');
+        }
+      } catch { clearInterval(dlPollTimer); }
+    }, 1000);
+  }
+
+  document.getElementById('startApkDlBtn').addEventListener('click', () => {
+    const url = document.getElementById('apkUrlInput').value.trim();
+    const check = evaluateApkUrl(url);
+    document.getElementById('apkVerdictBox').textContent = check.msg;
+    if (check.score === 'STOP') { toast('Raksha ne risky link rok diya!'); return; }
+    const fname = url.split('/').pop().split('?')[0] || 'checked-app.apk';
+    if (native && native.startApkDownload) {
+      const res = JSON.parse(native.startApkDownload(url, fname));
+      if (res.ok) {
+        activeDownloadId = res.id;
+        localStorage.setItem('cx_raksha_dl_id', activeDownloadId);
+        document.getElementById('dlProgressLine').textContent = `Started #${res.id}: ${res.fileName}`;
+        addTask('raksha', 'Started APK download: ' + res.fileName, 'Draft Ready');
+        pollDownload();
+      } else {
+        document.getElementById('dlProgressLine').textContent = 'Download error: ' + res.error;
+        openExternal(url);
+      }
+    } else {
+      openExternal(url);
+    }
+  });
+
+  document.getElementById('stopApkDlBtn').addEventListener('click', () => {
+    clearInterval(dlPollTimer);
+    if (!activeDownloadId) { toast('Koi active download nahi hai.'); return; }
+    if (native && native.cancelApkDownload) {
+      const ok = native.cancelApkDownload(activeDownloadId);
+      document.getElementById('dlProgressLine').textContent = ok ? `Download #${activeDownloadId} band/cancel kar diya.` : 'Active download nahi mila (ya finish ho chuka hai).';
+      addTask('raksha', 'Cancelled APK download #' + activeDownloadId, 'Done');
+      activeDownloadId = '';
+      localStorage.removeItem('cx_raksha_dl_id');
+    } else {
+      toast('Download cancel Android APK ke andar kaam karta hai.');
+    }
+  });
+
+  document.getElementById('openDlFolderBtn').addEventListener('click', () => {
+    if (native && native.openDownloads) native.openDownloads();
+    else toast('Phone ke Files -> Downloads folder ko kholo.');
+  });
+
+  document.getElementById('pickApkCheckBtn').addEventListener('click', () => {
+    if (native && native.pickApkToInspect) native.pickApkToInspect();
+    else toast('APK file inspector Android app ke andar kaam karta hai.');
+  });
+
+  window.__onApkInspected = (rep) => {
+    const box = document.getElementById('apkInspectResult');
+    if (!rep || !rep.ok) {
+      box.textContent = 'STOP: ' + ((rep && rep.error) || 'Invalid APK file!');
+      return;
+    }
+    const risky = Array.isArray(rep.riskyPerms) ? rep.riskyPerms : [];
+    const verdict = !rep.compatible ? 'STOP (Purana phone)' : (risky.length >= 2 ? 'CAUTION (High-risk permissions!)' : 'SAFE TO REVIEW');
+    box.textContent = `${verdict} | ${rep.appLabel} (${rep.packageName}) v${rep.versionName} · ${rep.sizeKb} KB · minSdk ${rep.minSdk} vs phone SDK ${rep.phoneSdk} · Perms: ${rep.permCount}` + (risky.length ? ` · Risky: ${risky.join(', ')}` : ' · Risky perms: None');
+    addTask('raksha', `Inspected APK: ${rep.appLabel} -> ${verdict}`, 'Done');
+    toast(verdict);
+  };
+
+  function renderGuardApps() {
+    const list = document.getElementById('guardAppList');
+    if (!list) return;
+    list.innerHTML = '';
+    const q = (document.getElementById('guardAppSearch').value || '').trim().toLowerCase();
+    const items = socials.filter(s => s.installed && s.pkg && (!q || (`${s.name} ${s.pkg}`.toLowerCase().includes(q))));
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'card-desc';
+      empty.textContent = 'Links tab mein "Scan Phone Apps" dabao — yahan har installed app ka Force Stop / Uninstall button aa jayega!';
+      list.appendChild(empty);
+      return;
+    }
+    items.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'social-item';
+      const top = document.createElement('div'); top.className = 'social-top';
+      const left = document.createElement('div');
+      const nm = document.createElement('span'); nm.className = 'social-name'; nm.textContent = s.name;
+      const pkg = document.createElement('span'); pkg.className = 'social-meta'; pkg.textContent = s.pkg;
+      left.appendChild(nm); left.appendChild(pkg);
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'mini-btn accent'; btn.textContent = 'App Info / Stop';
+      btn.addEventListener('click', () => {
+        if (native && native.openAppInfo) native.openAppInfo(s.pkg);
+        else toast('App Info Android phone par khulta hai.');
+      });
+      top.appendChild(left); top.appendChild(btn);
+      row.appendChild(top);
+      list.appendChild(row);
+    });
+  }
+  document.getElementById('guardAppSearch').addEventListener('input', renderGuardApps);
+
   // Init
   renderLedger();
   renderSocialHub();
   renderQueueTargets();
   renderThumb();
+  refreshDeviceInfo();
+  if (activeDownloadId) pollDownload();
 })();

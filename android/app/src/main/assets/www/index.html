@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI CreatorX Studio v3.0</title>
+  <title>AI CreatorX Studio v3.1</title>
   <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
@@ -11,11 +11,14 @@
     <div class="brand">
       <div class="brand-badge">CX</div>
       <div>
-        <h1>AI CreatorX <span class="ver-tag">v3.0</span></h1>
-        <p id="headerSub" class="header-sub">Universal Social Hub &middot; 14 Agents &middot; Game Lab</p>
+        <h1>AI CreatorX <span class="ver-tag">v3.1</span></h1>
+        <p id="headerSub" class="header-sub">15 Agents &middot; Universal Hub &middot; Raksha Guard</p>
       </div>
     </div>
-    <button id="quickHisabBtn" class="pill-action" type="button">Hisab</button>
+    <div class="hdr-btns">
+      <button id="openGuardBtn" class="pill-action pill-live" type="button">Guard</button>
+      <button id="quickHisabBtn" class="pill-action" type="button">Hisab</button>
+    </div>
   </header>
 
   <!-- Sticky Multi-Post Queue Banner (appears when posting to multiple apps in sequence) -->
@@ -43,11 +46,12 @@
           <div class="kpi"><strong id="kpiTotal">0</strong><span>Tasks</span></div>
           <div class="kpi"><strong id="kpiDone">0</strong><span>Done</span></div>
           <div class="kpi"><strong id="kpiLinked">2</strong><span>Apps Linked</span></div>
-          <div class="kpi"><strong id="kpiAgents">14</strong><span>Agents</span></div>
+          <div class="kpi"><strong id="kpiAgents">15</strong><span>Agents</span></div>
         </div>
         <div class="row-actions">
           <button id="headSpeakBtn" class="btn btn-primary btn-sm" type="button">Head Audio Report</button>
-          <button id="jumpLinksBtn" class="btn btn-secondary btn-sm" type="button">Connect All Apps</button>
+          <button id="jumpLinksBtn" class="btn btn-secondary btn-sm" type="button">Connect Apps</button>
+          <button id="jumpGuardBtn" class="btn btn-secondary btn-sm" type="button">Raksha APK Guard</button>
           <button id="exportLedgerBtn" class="btn btn-ghost btn-sm" type="button">Copy Hisab</button>
         </div>
       </div>
@@ -56,6 +60,7 @@
         <div class="card-kicker">Assign Task (Head Delegates Automatically)</div>
         <div class="assign-row">
           <select id="assignAgent">
+            <option value="raksha">Raksha — APK &amp; Phone Safety Guard</option>
             <option value="zinko">Zinko — All-Channel DMs</option>
             <option value="katha">Katha — Script Writer</option>
             <option value="rango">Rango — Thumbnail Maker</option>
@@ -131,7 +136,7 @@
       </div>
 
       <div class="card">
-        <div class="card-kicker">14 Specialists (Tap 1-on-1)</div>
+        <div class="card-kicker">15 Specialists (Tap 1-on-1)</div>
         <div id="agentRoster" class="agent-roster"></div>
       </div>
     </section>
@@ -400,6 +405,57 @@ Full setup chahiye? Niche "AI" comment karo! #AICreatorX #AIAgents #HinglishTech
           <input id="aiKey" type="password" placeholder="Optional API key..." />
         </div>
         <button id="saveKeyBtn" class="btn btn-primary btn-block" type="button">Save Key on Phone</button>
+      </div>
+    </section>
+
+    <!-- GUARD VIEW: RAKSHA (15th AGENT — APK DOWNLOAD, STOP & PHONE SAFETY) -->
+    <section id="tab-guard" class="tab-pane">
+      <div class="card hero-card">
+        <div class="card-kicker">Raksha (15th Agent) &middot; APK &amp; Phone Safety Guard</div>
+        <h2 class="card-title">APK Download, Band &amp; Check</h2>
+        <p class="card-desc">Phone ke hisab se kaun sa APK sahi hai, kaun sa risky hai, download start ya cancel/band karna, aur installed apps ko stop/uninstall karne ka direct control.</p>
+        <div class="kpi-grid">
+          <div class="kpi"><strong id="devAndroid">-</strong><span>Android</span></div>
+          <div class="kpi"><strong id="devAbi">-</strong><span>CPU ABI</span></div>
+          <div class="kpi"><strong id="devRam">-</strong><span>RAM Free</span></div>
+          <div class="kpi"><strong id="devStorage">-</strong><span>Storage</span></div>
+        </div>
+        <div id="devCompatLine" class="status-line">Phone details load ho rahi hain...</div>
+        <div class="row-actions">
+          <button id="refreshDevBtn" class="btn btn-secondary btn-sm" type="button">Refresh Phone Info</button>
+          <button id="fixInstallPermBtn" class="btn btn-primary btn-sm" type="button">Fix Install Permission</button>
+          <button id="rakshaSpeakBtn" class="btn btn-ghost btn-sm" type="button">Ask Raksha Voice</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">APK URL Safety Check &amp; Download / Band Karo</div>
+        <label class="field">
+          <span>APK Direct Download URL</span>
+          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v3.1.apk" />
+        </label>
+        <div class="row-actions">
+          <button id="checkApkUrlBtn" class="btn btn-secondary btn-sm" type="button">Check Safe/Risky</button>
+          <button id="startApkDlBtn" class="btn btn-primary btn-sm" type="button">Start Download</button>
+          <button id="stopApkDlBtn" class="btn btn-danger btn-sm" type="button">Band / Cancel</button>
+          <button id="openDlFolderBtn" class="btn btn-ghost btn-sm" type="button">Downloads</button>
+        </div>
+        <div id="apkVerdictBox" class="status-line">Tap "Check Safe/Risky" before downloading any APK.</div>
+        <div id="dlProgressLine" class="status-line">No active download.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">On-Device APK File Inspector (Install Se Pehle Check)</div>
+        <p class="card-desc">Phone par download ki hui kisi bhi <code>.apk</code> file ke <strong>permissions, version &amp; compatibility</strong> Android PackageManager se scan karo.</p>
+        <button id="pickApkCheckBtn" class="btn btn-primary btn-block" type="button">Pick .APK File &amp; Inspect Safety</button>
+        <div id="apkInspectResult" class="status-line">Abhi koi APK file scan nahi hui.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-kicker">Installed Apps: Stop / Disable / Uninstall</div>
+        <p class="card-desc">Android privacy rules ki wajah se koi app silently dusra app uninstall nahi kar sakta — neeche 1 tap se uska official <strong>App Info</strong> page khulta hai.</p>
+        <input id="guardAppSearch" type="search" placeholder="App search karo (e.g. ShareChat, Snapchat, WhatsApp...)" />
+        <div id="guardAppList" class="social-list"></div>
       </div>
     </section>
   </main>

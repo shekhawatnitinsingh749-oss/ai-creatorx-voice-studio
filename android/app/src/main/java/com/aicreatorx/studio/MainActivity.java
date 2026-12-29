@@ -2,12 +2,16 @@ package com.aicreatorx.studio;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.DownloadManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
@@ -16,8 +20,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.StatFs;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -35,6 +41,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -42,8 +50,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +64,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private static final int REQ_PICK_VIDEO = 1001;
     private static final int REQ_VOICE_INPUT = 1002;
     private static final int REQ_AUDIO_PERM = 1003;
+    private static final int REQ_PICK_APK = 1004;
+
+    private static final Set<String> HIGH_RISK_PERMS = new HashSet<>(Arrays.asList(
+            "android.permission.READ_SMS",
+            "android.permission.SEND_SMS",
+            "android.permission.RECEIVE_SMS",
+            "android.permission.READ_CALL_LOG",
+            "android.permission.WRITE_CALL_LOG",
+            "android.permission.BIND_ACCESSIBILITY_SERVICE",
+            "android.permission.SYSTEM_ALERT_WINDOW",
+            "android.permission.READ_CONTACTS",
+            "android.permission.REQUEST_INSTALL_PACKAGES"
+    ));
 
     private WebView webView;
     private TextToSpeech tts;
@@ -112,7 +135,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             firstResume = false;
             return;
         }
-        // Notify JS when user returns from another social app during Multi-Post Queue
         if (webView != null) {
             callJs("window.__onAppResumed && window.__onAppResumed();");
         }
@@ -210,7 +232,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private String resolveDisplayName(Uri uri) {
-        String result = "selected-video.mp4";
+        String result = "selected-file";
         try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
@@ -231,6 +253,78 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText(label != null ? label : "Text", text != null ? text : ""));
         }
+    }
+
+    private void inspectApkUri(Uri uri) {
+        new Thread(() -> {
+            File tmp = new File(getCacheDir(), "raksha_inspect.apk");
+            JSONObject report = new JSONObject();
+            try {
+                String displayName = resolveDisplayName(uri);
+                long sizeBytes = 0;
+                try (InputStream is = getContentResolver().openInputStream(uri);
+                     FileOutputStream fos = new FileOutputStream(tmp)) {
+                    if (is == null) throw new Exception("APK file open nahi ho payi");
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = is.read(buf)) != -1) {
+                        fos.write(buf, 0, n);
+                        sizeBytes += n;
+                    }
+                }
+                PackageManager pm = getPackageManager();
+                PackageInfo pi = pm.getPackageArchiveInfo(tmp.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
+                if (pi == null) throw new Exception("Valid Android APK nahi hai (corrupted ya incomplete download ho sakta hai).");
+
+                if (pi.applicationInfo != null) {
+                    pi.applicationInfo.sourceDir = tmp.getAbsolutePath();
+                    pi.applicationInfo.publicSourceDir = tmp.getAbsolutePath();
+                }
+                String label = displayName;
+                int minSdk = 0;
+                int targetSdk = 0;
+                if (pi.applicationInfo != null) {
+                    try { label = String.valueOf(pm.getApplicationLabel(pi.applicationInfo)); } catch (Exception ignored) {}
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) minSdk = pi.applicationInfo.minSdkVersion;
+                    targetSdk = pi.applicationInfo.targetSdkVersion;
+                }
+                long vCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode;
+                boolean compatible = (minSdk <= Build.VERSION.SDK_INT);
+
+                JSONArray risky = new JSONArray();
+                JSONArray allPerms = new JSONArray();
+                if (pi.requestedPermissions != null) {
+                    for (String perm : pi.requestedPermissions) {
+                        allPerms.put(perm);
+                        if (HIGH_RISK_PERMS.contains(perm)) {
+                            risky.put(perm.replace("android.permission.", ""));
+                        }
+                    }
+                }
+
+                report.put("ok", true);
+                report.put("fileName", displayName);
+                report.put("appLabel", label);
+                report.put("packageName", pi.packageName);
+                report.put("versionName", pi.versionName != null ? pi.versionName : "?");
+                report.put("versionCode", vCode);
+                report.put("minSdk", minSdk);
+                report.put("targetSdk", targetSdk);
+                report.put("phoneSdk", Build.VERSION.SDK_INT);
+                report.put("compatible", compatible);
+                report.put("sizeKb", Math.round(sizeBytes / 1024.0));
+                report.put("permCount", allPerms.length());
+                report.put("riskyPerms", risky);
+            } catch (Exception e) {
+                try {
+                    report.put("ok", false);
+                    report.put("error", String.valueOf(e.getMessage()));
+                } catch (Exception ignored) {}
+            } finally {
+                if (tmp.exists()) tmp.delete();
+            }
+            callJs("window.__onApkInspected && window.__onApkInspected(" + report.toString() + ");");
+        }).start();
     }
 
     private List<JSONObject> scanShareTargets() {
@@ -258,7 +352,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 String pkg = ri.activityInfo.packageName;
                 if (pkg == null || pkg.equals(selfPkg)) continue;
 
-                // Keep clean app label rather than raw share activity name when possible
                 String appLabel;
                 try {
                     appLabel = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
@@ -305,6 +398,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             selectedVideoName = resolveDisplayName(selectedVideoUri);
             notifyVideoSelected();
             Toast.makeText(this, "Video ready: " + selectedVideoName, Toast.LENGTH_SHORT).show();
+        } else if (requestCode == REQ_PICK_APK && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            inspectApkUri(data.getData());
+            Toast.makeText(this, "Raksha APK check kar raha hai...", Toast.LENGTH_SHORT).show();
         } else if (requestCode == REQ_VOICE_INPUT && resultCode == RESULT_OK && data != null) {
             ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (results != null && !results.isEmpty()) {
@@ -345,12 +441,187 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface
         public boolean hasVideoSelected() { return selectedVideoUri != null; }
 
+        // ---------- RAKSHA PHONE INFO, APK CHECKER & DOWNLOAD MANAGER ----------
+        @JavascriptInterface
+        public String getDeviceInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+                o.put("android", Build.VERSION.RELEASE);
+                o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("abi", (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0) ? Build.SUPPORTED_ABIS[0] : "unknown");
+                o.put("allAbis", Build.SUPPORTED_ABIS != null ? TextUtilsJoin(Build.SUPPORTED_ABIS) : "unknown");
+
+                ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                    am.getMemoryInfo(mi);
+                    o.put("ramTotalGb", String.format(Locale.US, "%.1f", mi.totalMem / (1024.0 * 1024.0 * 1024.0)));
+                    o.put("ramFreeGb", String.format(Locale.US, "%.1f", mi.availMem / (1024.0 * 1024.0 * 1024.0)));
+                }
+                StatFs sf = new StatFs(Environment.getDataDirectory().getAbsolutePath());
+                o.put("storageFreeGb", String.format(Locale.US, "%.1f", sf.getAvailableBytes() / (1024.0 * 1024.0 * 1024.0)));
+
+                boolean canInstall = true;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    canInstall = getPackageManager().canRequestPackageInstalls();
+                }
+                o.put("canInstallUnknown", canInstall);
+            } catch (Exception ignored) {}
+            return o.toString();
+        }
+
+        private String TextUtilsJoin(String[] arr) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < arr.length; i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(arr[i]);
+            }
+            return sb.toString();
+        }
+
+        @JavascriptInterface
+        public String startApkDownload(String urlStr, String filename) {
+            JSONObject res = new JSONObject();
+            try {
+                if (urlStr == null || (!urlStr.startsWith("https://") && !urlStr.startsWith("http://"))) {
+                    throw new Exception("Valid http/https URL chahiye.");
+                }
+                String safeName = (filename == null || filename.trim().isEmpty())
+                        ? "raksha-download-" + System.currentTimeMillis() + ".apk"
+                        : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) throw new Exception("DownloadManager unavailable");
+
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(urlStr));
+                req.setTitle(safeName);
+                req.setDescription("Downloading via Raksha Guard (AI CreatorX)");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setAllowedOverMetered(true);
+                req.setAllowedOverRoaming(true);
+                req.setMimeType(safeName.endsWith(".zip") ? "application/zip" : "application/vnd.android.package-archive");
+                try {
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName);
+                } catch (Exception e) {
+                    req.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, safeName);
+                }
+                long id = dm.enqueue(req);
+                res.put("ok", true);
+                res.put("id", String.valueOf(id));
+                res.put("fileName", safeName);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Download shuru: " + safeName, Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                try {
+                    res.put("ok", false);
+                    res.put("error", String.valueOf(e.getMessage()));
+                } catch (Exception ignored) {}
+            }
+            return res.toString();
+        }
+
+        @JavascriptInterface
+        public boolean cancelApkDownload(String idStr) {
+            try {
+                long id = Long.parseLong(idStr);
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm != null) {
+                    int removed = dm.remove(id);
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, removed > 0 ? "Download band kar diya!" : "Active download nahi mila.", Toast.LENGTH_SHORT).show());
+                    return removed > 0;
+                }
+            } catch (Exception ignored) {}
+            return false;
+        }
+
+        @JavascriptInterface
+        public String getDownloadStatus(String idStr) {
+            JSONObject o = new JSONObject();
+            try {
+                long id = Long.parseLong(idStr);
+                DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm == null) return o.put("status", "UNKNOWN").toString();
+                DownloadManager.Query q = new DownloadManager.Query().setFilterById(id);
+                try (Cursor c = dm.query(q)) {
+                    if (c != null && c.moveToFirst()) {
+                        int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                        long done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                        String stName = st == DownloadManager.STATUS_SUCCESSFUL ? "SUCCESS"
+                                : st == DownloadManager.STATUS_FAILED ? "FAILED"
+                                : st == DownloadManager.STATUS_PAUSED ? "PAUSED"
+                                : st == DownloadManager.STATUS_RUNNING ? "RUNNING" : "PENDING";
+                        o.put("status", stName);
+                        o.put("done", done);
+                        o.put("total", total);
+                        return o.toString();
+                    }
+                }
+                o.put("status", "STOPPED");
+            } catch (Exception e) {
+                try { o.put("status", "ERROR"); o.put("error", e.getMessage()); } catch (Exception ignored) {}
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public void openDownloads() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Phone ka Files / Downloads app kholo.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openInstallSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Settings -> Apps -> Install unknown apps kholo.", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openAppInfo(String pkg) {
+            runOnUiThread(() -> {
+                String target = (pkg == null || pkg.isEmpty()) ? getPackageName() : pkg;
+                try {
+                    Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + target));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "App Info nahi khul paya.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickApkToInspect() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/vnd.android.package-archive", "application/octet-stream", "*/*"});
+                startActivityForResult(Intent.createChooser(intent, "APK file chuno (Raksha Check)"), REQ_PICK_APK);
+            });
+        }
+
+        // ---------- UNIVERSAL SOCIAL APPS ----------
         @JavascriptInterface
         public String getInstalledShareApps() {
             JSONArray arr = new JSONArray();
-            for (JSONObject o : scanShareTargets()) {
-                arr.put(o);
-            }
+            for (JSONObject o : scanShareTargets()) arr.put(o);
             return arr.toString();
         }
 
@@ -541,7 +812,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 shareIntent.putExtra(Intent.EXTRA_TEXT, caption != null ? caption : "");
 
                 if (pkg != null && !pkg.isEmpty() && !pkg.equals("all")) {
-                    // Try exact share activity first if discovered by scanner
                     if (activity != null && !activity.isEmpty()) {
                         try {
                             shareIntent.setComponent(new ComponentName(pkg, activity));
@@ -552,7 +822,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             shareIntent.setComponent(null);
                         }
                     }
-                    // Fallback to package-scoped share
                     shareIntent.setPackage(pkg);
                     try {
                         startActivity(shareIntent);
@@ -561,7 +830,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     } catch (Exception ignored) {
                         shareIntent.setPackage(null);
                     }
-                    // If app isn't installed and fallbackUrl exists, open official web upload page
                     if (fallbackUrl != null && !fallbackUrl.isEmpty() && !isAppInstalled(pkg)) {
                         try {
                             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)));
