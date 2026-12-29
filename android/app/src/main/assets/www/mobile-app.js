@@ -854,59 +854,212 @@
   document.getElementById('cancelConfirmBtn').addEventListener('click', () => document.getElementById('confirmBox').classList.add('hidden'));
 
   // ---------- SMART ACTION ROUTER ----------
+  // ---------- v4.0 HUMAN-TALK REAL WORKING AGENTS ENGINE ----------
+  let chatMemory = [];
+
+  function extractCleanTopic(text, stripWords) {
+    let t = String(text || '').trim();
+    const re = new RegExp(`\\b(${stripWords})\\b`, 'gi');
+    t = t.replace(re, ' ').replace(/\s+/g, ' ').trim();
+    return t.length >= 2 ? t.slice(0, 60) : 'AI tools for creators';
+  }
+
+  function applyAgentAction(act) {
+    if (!act || !act.type) return;
+    if (act.type === 'thumb') {
+      if (act.line1) document.getElementById('thLine1').value = String(act.line1).slice(0, 18);
+      if (act.line2) document.getElementById('thLine2').value = String(act.line2).slice(0, 18);
+      if (act.badge) document.getElementById('thBadge').value = String(act.badge).slice(0, 22);
+      renderThumb();
+      setTimeout(() => goTab('create'), 850);
+    } else if (act.type === 'caption') {
+      const cap = String(act.caption || '').trim();
+      if (cap) {
+        document.getElementById('genCapOut').value = cap;
+        document.getElementById('postCaption').value = cap;
+        copyAny('Caption', cap);
+      }
+      if (act.title) document.getElementById('postTitle').value = String(act.title);
+      setTimeout(() => goTab('publish'), 950);
+    } else if (act.type === 'links') {
+      setTimeout(() => goTab('links'), 850);
+    } else if (act.type === 'guard') {
+      refreshDeviceInfo();
+      setTimeout(() => goTab('guard'), 850);
+    } else if (act.type === 'post') {
+      setTimeout(() => goTab('publish'), 850);
+    } else if (act.type === 'game') {
+      setTimeout(() => { goTab('create'); document.getElementById('gameStartBtn').click(); }, 850);
+    }
+  }
+
+  function updateBrainBadge() {
+    const prov = settings.aiProvider || 'local';
+    const hasKey = !!(settings.aiKey || '').trim();
+    const badge = document.getElementById('brainModeBadge');
+    const card = document.getElementById('quickBrainCard');
+    if (!badge) return;
+    if (prov !== 'local' && hasKey) {
+      badge.textContent = `LIVE ${prov.toUpperCase()} AI Brain ON`;
+      badge.style.color = '#34c77b';
+      if (card) card.style.borderColor = 'rgba(52,199,123,0.45)';
+    } else {
+      badge.textContent = 'Offline Smart Mode';
+      badge.style.color = '#f2b646';
+    }
+  }
+  document.getElementById('getFreeKeyBtn').addEventListener('click', () => openExternal('https://aistudio.google.com/apikey'));
+  document.getElementById('activateBrainBtn').addEventListener('click', () => {
+    const k = document.getElementById('quickGeminiKey').value.trim();
+    if (!k || k.length < 15) { toast('Pehle valid Gemini API key paste karo!'); return; }
+    settings.aiProvider = 'gemini';
+    settings.aiKey = k;
+    saveSettings();
+    document.getElementById('aiProvider').value = 'gemini';
+    document.getElementById('aiKey').value = k;
+    updateBrainBadge();
+    toast('LIVE Gemini AI Brain chalu ho gaya!');
+    playQueue([{ id: 'head', text: 'Shabaash bhai! Ab mere paas asli Gemini dimag aa gaya hai — bolo kya kaam karna hai, hum sab bilkul insaanon ki tarah samajhkar karenge!' }]);
+  });
+
   function smartReply(agent, text) {
     const low = text.toLowerCase();
-    if (agent.id === 'head') return buildHisabSpeech();
+    if (agent.id === 'head') {
+      const done = ledger.filter(x => x.status === 'Done').length;
+      const pending = ledger.length - done;
+      const linked = socials.filter(s => s.linked).length;
+      const brain = (settings.aiProvider !== 'local' && (settings.aiKey || '').trim()) ? 'LIVE AI chalu hai' : 'abhi offline mode hai — upar free Gemini key daal doge to aur smart baat karunga';
+      return `Haan bhai, sun raha hoon! Abhi ${done} kaam poore hain aur ${pending} baki hain, aur ${linked} apps jude hain. Mera dimag ${brain}. Seedha batao abhi kaun sa ek kaam karwana hai?`;
+    }
     if (agent.id === 'raksha') {
-      addTask('raksha', 'APK safety / device check: ' + text.slice(0, 45));
-      setTimeout(() => goTab('guard'), 900);
+      const urlMatch = text.match(/https?:\/\/\S+/i);
+      setTimeout(() => goTab('guard'), 950);
+      if (urlMatch) {
+        document.getElementById('apkUrlInput').value = urlMatch[0];
+        const chk = evaluateApkUrl(urlMatch[0]);
+        document.getElementById('apkVerdictBox').textContent = chk.msg;
+        addTask('raksha', `Scanned URL -> ${chk.score}`, 'Done');
+        return `Bhai, maine yeh link turant check kar liya — result hai ${chk.score}. ${chk.msg.slice(0, 110)}`;
+      }
       return buildRakshaSpeech();
     }
     if (agent.id === 'zinko') {
-      addTask('zinko', 'DM / comment triage: ' + text.slice(0, 50));
-      return 'Zinko ready hai Boss! Instagram, Facebook aur YouTube comments paste karo — draft reply turant bana dunga. Bina OK send nahi hoga.';
+      const clean = text.slice(0, 70);
+      const reply1 = `Shukriya bhai! 🙌 Free setup aur guide yahan hai: AI CreatorX link se dekh lo!`;
+      const dm = `Hey bhai! Message ke liye thanks — batao kis AI tool ya video setup mein madad chahiye?`;
+      copyAny('Zinko Reply', reply1);
+      addTask('zinko', `Drafted comment reply + DM for: ${clean}`, 'Draft Ready');
+      return `Arre bhai bilkul! Maine reply copy kar diya hai — "${reply1}" Aur agar DM bhejna ho to likh dena: "${dm}" — bina aapke OK kuch send nahi hoga.`;
     }
     if (agent.id === 'rango') {
-      addTask('rango', 'Thumbnail draft: ' + text.slice(0, 40));
-      setTimeout(() => goTab('create'), 900);
-      return 'Rango ne Thumbnail Maker khol diya hai Boss! Headline edit karke PNG seedha Gallery mein save karo.';
+      const topic = extractCleanTopic(text, 'rango|रंगो|thumbnail|थंबनेल|थम्बनेल|cover|कवर|banao|बनाओ|bana|do|de|ek|ka|ki|ke|poster|design|please|bhai|yaar');
+      const parts = topic.toUpperCase().split(' ').filter(Boolean);
+      const l1 = parts.slice(0, Math.min(2, parts.length)).join(' ') || 'STOP THIS';
+      const l2 = parts.slice(2, 4).join(' ') || 'MUST WATCH!';
+      document.getElementById('thLine1').value = l1.slice(0, 16);
+      document.getElementById('thLine2').value = l2.slice(0, 16);
+      renderThumb();
+      setTimeout(() => goTab('create'), 950);
+      addTask('rango', `Built thumbnail: ${l1} / ${l2}`, 'Done');
+      return `Lo bhai, maine thumbnail abhi update kar diya! Headline lagaya hai "${l1} — ${l2}". Create tab mein dekh lo aur pasand aaye to sidha Gallery mein PNG save kar lena.`;
     }
-    if (agent.id === 'katha' || agent.id === 'synco') {
-      document.getElementById('capTopic').value = text.slice(0, 55);
+    if (agent.id === 'katha') {
+      const topic = extractCleanTopic(text, 'katha|कथा|script|स्क्रिप्ट|hook|हुक|likho|लिखो|likh|banao|बनाओ|do|de|ek|video|reel|bhai|yaar|pe|par|ke|liye');
+      document.getElementById('capTopic').value = topic;
       generateCaptionPackage();
-      addTask(agent.id, 'Script/Caption drafted: ' + text.slice(0, 40));
-      return `${agent.name} ne Hinglish caption aur script ready kar diya! Create tab mein review karke 1 tap mein Post Hub bhej do.`;
+      addTask('katha', `Wrote 30s hook & script: ${topic}`, 'Done');
+      return `Sunno bhai, "${topic}" par yeh hook zabardast chalega: "Ruko! Agar aap ${topic} galat tareeke se kar rahe ho, to agle 30 second mein sahi shortcut dekh lo!" Poora script Create tab mein bhar diya hai.`;
+    }
+    if (agent.id === 'synco') {
+      const topic = extractCleanTopic(text, 'synco|सिंको|caption|कैप्शन|hashtag|banao|बनाओ|likho|likh|video|reel|bhai|yaar|ke|liye|do|de');
+      document.getElementById('capTopic').value = topic;
+      generateCaptionPackage();
+      const cap = document.getElementById('genCapOut').value;
+      document.getElementById('postCaption').value = cap;
+      copyAny('Synco Caption', cap);
+      addTask('synco', `Caption ready & copied: ${topic}`, 'Done');
+      return `Done bhai! "${topic}" ka badhiya caption aur hashtags bana kar Post Hub mein daal diye hain aur copy bhi kar diya hai — bas ab 1 tap mein share karo!`;
     }
     if (agent.id === 'vahan') {
       const wantsLink = /link|connect|जोड़ो|jodo|app|scan|list/.test(low);
-      setTimeout(() => goTab(wantsLink ? 'links' : 'publish'), 900);
+      // Auto-tick any social platform the user actually spoke!
+      let ticked = [];
+      socials.forEach(s => {
+        const key = s.name.toLowerCase().split(' ')[0];
+        if (key.length >= 3 && low.includes(key) && !s.separate) {
+          selectedTargets.add(s.id); ticked.push(s.name);
+        }
+      });
+      if (ticked.length) { saveQueueSel(); renderQueueTargets(); }
+      setTimeout(() => goTab(wantsLink ? 'links' : 'publish'), 950);
       return wantsLink
-        ? 'Vahan ne Universal Links Hub khol diya hai Boss! Scan Phone Apps dabao ya + Add Any App se ShareChat, Snapchat ya koi bhi app jodo.'
-        : 'Vahan ne Multi-Post Queue khol diya hai Boss! 1 video chuno, target apps tick karo aur Start Queue dabao.';
+        ? 'Chalo bhai, Universal Links Hub khol diya hai — phone ke apps scan karo ya naya app seedha jod lo!'
+        : (ticked.length ? `Samajh gaya bhai! Maine ${ticked.join(', ')} tick kar diye hain. Video chun kar Start Queue dabao!` : 'Post Hub khol diya hai bhai — 1 video chuno aur jitne apps par bhejna hai tick karke Queue start kar do.');
+    }
+    if (agent.id === 'aaroh') {
+      const topic = extractCleanTopic(text, 'aaroh|आरोह|youtube|यूट्यूब|yt|title|seo|shorts|banao|do|de|bhai');
+      const title = `${topic} — Sahi Tareeka Hindi Mein! #Shorts`;
+      document.getElementById('postTitle').value = title;
+      copyAny('YouTube Title', title);
+      addTask('aaroh', `YT SEO title ready: ${title}`, 'Done');
+      return `Bhai YouTube ke liye yeh clean title best rahega: "${title}". Maine copy kar diya hai aur Post tab mein bhar diya hai. Yaad rakhna, sirf AICreatorX par dalenge!`;
+    }
+    if (agent.id === 'sikka') {
+      const nums = (text.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+      if (nums.length) {
+        const sum = nums.reduce((a, b) => a + b, 0);
+        const prev = Number(localStorage.getItem('cx_sikka_total') || 0);
+        const nextTotal = prev + sum;
+        localStorage.setItem('cx_sikka_total', String(nextTotal));
+        addTask('sikka', `Added ₹${sum} (${nums.join('+')}) — Running Total: ₹${nextTotal}`, 'Done');
+        return `Hisaab pakka bhai! Aaj ka total hua ${sum} rupaye (${nums.join(' plus ')}). Ab tak ka kul kharcha ho gaya ${nextTotal} rupaye — maine save kar diya hai!`;
+      }
+      const prev = Number(localStorage.getItem('cx_sikka_total') || 0);
+      return `Haan bhai, abhi tak kul darj kharcha ${prev} rupaye hai. Naya kharcha jodna ho to bas bol do — jaise "chai 20 recharge 299", main turant jod dunga!`;
+    }
+    if (agent.id === 'sutra') {
+      addTask('sutra', 'Today 3-block plan prepared', 'Done');
+      return 'Chalo bhai aaj ka simple plan set karte hain — subah 30 min script aur hook, dopahar 45 min shoot aur edit, aur shaam ko upload plus comment replies. Overload bilkul nahi!';
     }
     if (agent.id === 'khel') {
-      addTask('khel', 'Game session: ' + text.slice(0, 45));
-      setTimeout(() => goTab('create'), 900);
-      return 'Khel ready hai Boss! Create tab mein playable Neon Runner game ready hai — custom game code ke liye Gemini ya OpenAI key jodo!';
+      addTask('khel', 'Opened game lab: ' + text.slice(0, 40), 'Done');
+      setTimeout(() => { goTab('create'); document.getElementById('gameStartBtn').click(); }, 950);
+      return 'Maza aayega bhai! Maine Create tab mein game chalu kar diya hai — naya custom game banwana ho to upar free Gemini key daal kar mujhe idea bata dena!';
     }
     if (agent.id === 'tarka') {
-      addTask('tarka', 'Coding task: ' + text.slice(0, 45));
-      return 'Tarka standby par hai Boss! Real code generation aur bug fixes ke liye Post tab ke neeche Gemini ya OpenAI key save karo.';
+      addTask('tarka', 'Coding query: ' + text.slice(0, 45), 'Draft Ready');
+      return 'Haan bhai, Tarka sun raha hoon! Code likhne ya bug pakadne ke liye upar ek free Gemini key daal doge to main real runnable code seedha yahin likh kar de dunga.';
     }
-    return `Boss, main ${agent.name} (${agent.role}) sun raha hoon! "${text.slice(0, 40)}" note kar liya hai.`;
+    return `Haan bhai, main ${agent.name} bol raha hoon — "${text.slice(0, 45)}" samajh gaya. Batao iska agla exact step kya rakhna hai?`;
   }
 
   async function handleSend(raw) {
     const text = (raw || '').trim();
     if (!text) return;
     document.getElementById('chatInput').value = '';
-    addBubble('Boss (You)', text, true);
+    addBubble('Aap (Boss)', text, true);
+    chatMemory.push({ role: 'user', text });
+    if (chatMemory.length > 8) chatMemory = chatMemory.slice(-8);
 
     const provider = settings.aiProvider || 'local';
     const key = (settings.aiKey || '').trim();
     if (provider !== 'local' && key) {
       try {
-        const prompt = `You are Strict Head coordinating 15 agents (including Raksha APK & Phone Guard) for AI CreatorX (${socials.filter(s => s.linked).length} linked social apps). Target: ${targetAgent}. Answer user in natural short Hinglish (max 2 sentences per speaker). NEVER claim you posted/installed/uninstalled anything automatically. Return ONLY JSON array: [{"id":"raksha","text":"..."}]. User said: ${text}`;
+        const hist = chatMemory.slice(0, -1).map(m => `${m.role}: ${m.text}`).join('\n');
+        const prompt = `You are Strict Head coordinating 15 focused teammates for AI CreatorX (ONLY AI CreatorX across IG @aicreatorxofficial, YT @aicreatorx.official, FB Page, Pinterest, ShareChat, Snapchat; NEVER Kids World).
+Speak EXACTLY like a warm, natural, helpful Indian human friend/teammate in casual spoken Hinglish or Hindi (NOT robotic, never say "Roger Boss" or "task note kar liya").
+ACTUALLY DO the requested job inside your reply (write the real hook/script, real caption, exact rupee math, real code snippet, real DM draft, etc.).
+Recent conversation:
+${hist}
+User just said: "${text}"
+Target agent: ${targetAgent}
+Available IDs: head, raksha, zinko, katha, rango, synco, vahan, khel, tarka, aaroh, numo, khojo, niti, sutra, sikka, bodhi.
+Return ONLY valid JSON array of 1 to 2 speakers:
+[{"id":"katha","text":"human spoken reply doing the actual job","action":null}]
+Optional action object (only when relevant):
+- {"type":"thumb","badge":"...","line1":"...","line2":"..."}
+- {"type":"caption","title":"...","caption":"..."}
+- {"type":"links"} or {"type":"post"} or {"type":"guard"} or {"type":"game"}`;
         let out = '[]';
         if (provider === 'gemini') {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
@@ -925,24 +1078,33 @@
         }
         const parsed = JSON.parse(out.replace(/```json|```/g, '').trim());
         if (Array.isArray(parsed) && parsed.length) {
-          addTask(parsed[0].id || 'head', text.slice(0, 60));
+          parsed.forEach(p => {
+            chatMemory.push({ role: p.id || 'head', text: String(p.text || '') });
+            if (p.action) applyAgentAction(p.action);
+          });
+          addTask(parsed[0].id || 'head', text.slice(0, 55), 'Done');
           playQueue(parsed.map(x => ({ id: x.id || 'head', text: String(x.text || '') })));
           return;
         }
       } catch {
-        toast('API error — local smart router use kar raha hoon.');
+        toast('API error — offline smart mode chala raha hoon.');
       }
     }
 
     const low = text.toLowerCase();
     let chosen;
     if (targetAgent !== 'all') chosen = [AGENTS.find(a => a.id === targetAgent) || AGENTS[0]];
-    else if (/sab|sabhi|all|सब|सभी|roll/.test(low)) chosen = ['head', 'raksha', 'zinko', 'katha', 'rango', 'synco', 'vahan', 'khel', 'tarka'].map(id => AGENTS.find(a => a.id === id));
+    else if (/sab|sabhi|all|सब|सभी|roll/.test(low)) chosen = ['head', 'raksha', 'zinko', 'katha', 'rango', 'synco', 'vahan', 'sikka', 'khel'].map(id => AGENTS.find(a => a.id === id));
     else {
       const m = AGENTS.find(a => a.kws.some(k => low.includes(k)));
       chosen = m ? [m] : [AGENTS[0]];
     }
-    playQueue(chosen.map(a => ({ id: a.id, text: smartReply(a, text) })));
+    const turns = chosen.map(a => {
+      const reply = smartReply(a, text);
+      chatMemory.push({ role: a.id, text: reply });
+      return { id: a.id, text: reply };
+    });
+    playQueue(turns);
   }
 
   document.getElementById('chatSendBtn').addEventListener('click', () => handleSend(document.getElementById('chatInput').value));
@@ -962,7 +1124,7 @@
     btn.appendChild(st); btn.appendChild(sp);
     btn.addEventListener('click', () => {
       targetAgent = a.id;
-      playQueue([{ id: a.id, text: `Haan Boss, main ${a.name} (${a.role}) sun raha hoon!` }]);
+      playQueue([{ id: a.id, text: `Haan bhai, bolo — main ${a.name} (${a.role}) hoon. Seedha kaam batao, abhi karta hoon!` }]);
     });
     roster.appendChild(btn);
   });
@@ -973,15 +1135,15 @@
   });
   document.getElementById('rollCallBtn').addEventListener('click', () => {
     playQueue([
-      { id: 'head', text: 'Strict Head v3.1 roll call shuru!' },
-      { id: 'raksha', text: 'Raksha ready — APK download, stop aur phone safety check!' },
-      { id: 'zinko', text: 'Zinko ready — sabhi channels ke DM drafts!' },
-      { id: 'katha', text: 'Katha ready — hooks aur scripts!' },
-      { id: 'rango', text: 'Rango ready — PNG thumbnails!' },
-      { id: 'synco', text: 'Synco ready — auto-adapted captions!' },
-      { id: 'vahan', text: 'Vahan ready — Universal Social Hub aur Multi-Post Queue!' },
-      { id: 'khel', text: 'Khel ready — game development!' },
-      { id: 'tarka', text: 'Tarka ready — coding aur bugs!' }
+      { id: 'head', text: 'Arre bhai, poori team line par hai! Ek-ek karke sab apna kaam batate hain.' },
+      { id: 'katha', text: 'Main Katha — topic bolo, abhi hook aur script likhti hoon!' },
+      { id: 'rango', text: 'Main Rango — headline bolo, abhi thumbnail banata hoon!' },
+      { id: 'synco', text: 'Main Synco — mast caption aur hashtags seedha Post Hub mein!' },
+      { id: 'vahan', text: 'Main Vahan — sabhi social apps link aur queue share!' },
+      { id: 'zinko', text: 'Main Zinko — comments aur DM ke insaanon jaise reply!' },
+      { id: 'sikka', text: 'Main Sikka — turant exact rupaye ka hisaab!' },
+      { id: 'raksha', text: 'Main Raksha — APK download, band karna aur phone safety!' },
+      { id: 'khel', text: 'Main Khel — playable games aur coding idea!' }
     ]);
   });
   document.getElementById('testHeaderBtn').addEventListener('click', () => {
@@ -1368,5 +1530,6 @@
   renderQueueTargets();
   renderThumb();
   refreshDeviceInfo();
+  updateBrainBadge();
   if (activeDownloadId) pollDownload();
 })();
