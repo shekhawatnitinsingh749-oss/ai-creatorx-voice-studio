@@ -1,0 +1,16 @@
+{
+  "brand": "AI CreatorX",
+  "character_style": "Modern cel-shaded Indian male AI creator anime host, dark navy gold+cyan hoodie, headset mic, midnight-navy studio background (#07142e)",
+  "avatars": {
+    "neutral": "anime_host_neutral.jpg",
+    "hook": "anime_host_hook.jpg",
+    "explaining": "anime_host_explaining.jpg"
+  },
+  "voice_presets": [
+    { "id": "anchor", "label": "Deep Confident Anchor", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-6Hz", "rate": "+4%", "sample": "voice_1_confident_anchor.mp3" },
+    { "id": "creator", "label": "Energetic Creator Bro", "engine": "edge-tts", "voice": "hi-IN-MadhurNeural", "pitch": "-1Hz", "rate": "+10%", "sample": "voice_2_energetic_creator.mp3" },
+    { "id": "cohost", "label": "Warm Hindi Co-Host (Female)", "engine": "edge-tts", "voice": "hi-IN-SwaraNeural", "pitch": "-2Hz", "rate": "+5%", "sample": "voice_3_hindi_cohost_female.mp3" }
+  ],
+  "default_voice": "anchor",
+  "note": "Send a front selfie to regenerate exact face/hair/beard/glasses match, or a clean 30-60s voice recording for ElevenLabs/XTTS personal voice cloning."
+}
