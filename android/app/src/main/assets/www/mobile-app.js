@@ -1,6 +1,6 @@
 (function () {
   const native = window.AndroidNative || null;
-  const APP_VERSION = '4.2.0 (versionCode 7)';
+  const APP_VERSION = '5.0.0 (versionCode 8)';
   let activeTabName = 'hq';
 
   function redactSecrets(val) {
@@ -8,7 +8,10 @@
       .replace(/https:\/\/hooks\.zapier\.com\/hooks\/catch\/[^\s"'`)]+/gi, 'https://hooks.zapier.com/hooks/catch/[REDACTED]')
       .replace(/AIza[0-9A-Za-z_\-]{20,}/g, '[REDACTED_KEY]')
       .replace(/sk-[0-9A-Za-z_\-]{16,}/g, '[REDACTED_KEY]')
-      .replace(/gsk_[0-9A-Za-z_\-]{16,}/g, '[REDACTED_KEY]');
+      .replace(/gsk_[0-9A-Za-z_\-]{16,}/g, '[REDACTED_KEY]')
+      .replace(/EAA[0-9A-Za-z]{20,}/g, '[REDACTED_META_TOKEN]')
+      .replace(/ya29\.[0-9A-Za-z_\-]{20,}/g, '[REDACTED_OAUTH_TOKEN]')
+      .replace(/(ghp_|github_pat_)[0-9A-Za-z_]{16,}/g, '[REDACTED_GH_TOKEN]');
   }
 
   let diagLogs = [];
@@ -1338,8 +1341,17 @@ Optional action object (only when relevant):
   });
   window.__onVideoPicked = (name) => {
     const el = document.getElementById('pickedVideoInfo');
-    el.textContent = 'Ready: ' + name; el.classList.add('ready');
-    addTask('vahan', 'Video loaded: ' + name, 'Draft Ready');
+    let extra = '';
+    if (native && native.getSelectedVideoMeta) {
+      try {
+        const m = JSON.parse(native.getSelectedVideoMeta());
+        if (m.ok && m.sizeBytes > 0) extra = ` (${(m.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`;
+      } catch {}
+    }
+    el.textContent = 'Ready: ' + name + extra; el.classList.add('ready');
+    const cmdMeta = document.getElementById('cmdPickedMeta');
+    if (cmdMeta) { cmdMeta.textContent = 'Ready: ' + name + extra; cmdMeta.classList.add('ready'); }
+    addTask('vahan', 'Video loaded: ' + name + extra, 'Draft Ready');
   };
 
   function openExternal(u) {
@@ -1347,6 +1359,14 @@ Optional action object (only when relevant):
     else window.open(u, '_blank');
   }
   document.querySelectorAll('[data-url]').forEach(btn => btn.addEventListener('click', () => openExternal(btn.dataset.url)));
+
+  const V6_PACK = {
+    title: 'Google Antigravity के 12 Secret Commands + /swarm vs /boost + Code Video! #Shorts',
+    caption: 'गूगल एंटीग्रेविटी के 12 Commands जो ज़्यादातर लोग नहीं जानते! 🚀 (10 Built-in + 2 Installable Video Skills)\n\nपूरी 12 Commands की लिस्ट चाहिए? अभी कमेंट में "COMMAND" लिखिए और AI CreatorX को फॉलो कीजिए! 📩\n\n#AICreatorX #GoogleAntigravity #AIAgents #Remotion #HyperFrames #CodingIndia #HindiTech #Shorts',
+    tags: 'AI CreatorX, Google Antigravity, Antigravity Commands, Remotion, HyperFrames, AI Coding, Hindi Tech, Shorts',
+    videoUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v6-antigravity-commands.mp4',
+    thumbUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v6-commands-thumb-yt.png'
+  };
 
   const V5_PACK = {
     title: 'अपना खुद का Personal AI Agent, Custom App & Video Editing बनवाइए! #Shorts',
@@ -1356,21 +1376,36 @@ Optional action object (only when relevant):
     thumbUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v5-agents-thumb-yt.png'
   };
 
-  document.getElementById('loadV5Btn').addEventListener('click', () => {
-    document.getElementById('postTitle').value = V5_PACK.title;
-    document.getElementById('postCaption').value = V5_PACK.caption;
-    document.getElementById('postTags').value = V5_PACK.tags;
-    document.getElementById('publicVideoUrl').value = V5_PACK.videoUrl;
-    document.getElementById('publicThumbUrl').value = V5_PACK.thumbUrl;
-    toast('Latest V5 Pack loaded! Ab auto-publish ya share karo.');
-  });
+  const VAYU_PACK = {
+    title: 'वायुमॉन्स (VayuMons) Season 1 FULL MOVIE | Ep 1–3 Hindi Anime Series!',
+    caption: 'वायुमॉन्स (VayuMons) — Season 1 Full Movie! ⚡🐉\n0:00 Ep 1: चमकता अंडा\n1:04 Ep 2: पहला दोस्त, पहली लड़ाई\n2:11 Ep 3: तूफ़ान का राजा\n\nआवाज़: वीर • बिजलु • तारा • पंखु • आकाश-नाग • मेघ-रक्षक\nSeason 2 चाहिए? कमेंट में "VAYUMONS" लिखिए! #VayuMons #HindiAnime #AICreatorX #OriginalAnime #KidsFantasy',
+    tags: 'VayuMons, Hindi Anime, Original Anime, Kids Cartoon, Sky Dragon, Bijlu, AI CreatorX',
+    videoUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/vayumons-s1-full-movie-ig-9x16.mp4',
+    thumbUrl: 'https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/vayumons-s1-cover-9x16.png'
+  };
+
+  function applyPack(pk, label) {
+    document.getElementById('postTitle').value = pk.title;
+    document.getElementById('postCaption').value = pk.caption;
+    document.getElementById('postTags').value = pk.tags;
+    document.getElementById('publicVideoUrl').value = pk.videoUrl;
+    document.getElementById('publicThumbUrl').value = pk.thumbUrl;
+    toast(`${label} loaded!`);
+  }
+  const loadV6El = document.getElementById('loadV6Btn');
+  if (loadV6El) loadV6El.addEventListener('click', () => applyPack(V6_PACK, 'V6 Pack'));
+  document.getElementById('loadV5Btn').addEventListener('click', () => applyPack(V5_PACK, 'V5 Pack'));
+  const loadVayuEl = document.getElementById('loadVayuBtn');
+  if (loadVayuEl) loadVayuEl.addEventListener('click', () => applyPack(VAYU_PACK, 'VayuMons Movie Pack'));
 
   document.getElementById('downloadV5Btn').addEventListener('click', () => {
+    const u = document.getElementById('publicVideoUrl').value.trim() || V6_PACK.videoUrl;
+    const fn = u.split('/').pop().split('?')[0] || 'aicreatorx-video.mp4';
     if (native && native.startMediaDownload) {
-      native.startMediaDownload(V5_PACK.videoUrl, 'ai-creatorx-v5-custom-agents-promo.mp4', 'video/mp4');
-      addTask('vahan', 'Downloading V5 MP4 to Downloads', 'Done');
+      native.startMediaDownload(u, fn, 'video/mp4');
+      addTask('vahan', 'Downloading MP4: ' + fn, 'Done');
     } else {
-      openExternal(V5_PACK.videoUrl);
+      openExternal(u);
     }
   });
 
@@ -1675,7 +1710,7 @@ Optional action object (only when relevant):
       } catch {}
     }
     const bridgeMethods = native
-      ? ['speak', 'startMic', 'pickVideo', 'shareMediaToTarget', 'startMediaDownload', 'startApkDownload', 'cancelApkDownload', 'getDeviceInfo', 'inspectApkUri', 'triggerWebhook', 'copyText', 'sharePlainText', 'getNativeDiagLogs']
+      ? ['speak', 'startMic', 'pickVideo', 'getSelectedVideoMeta', 'uploadAndCaptionViaGemini', 'uploadVideoDirectYouTube', 'uploadThumbDirectYouTube', 'publishInstagramDirect', 'publishFacebookDirect', 'dispatchCloudRender', 'pollCloudRender', 'saveTextFileToDownloads', 'shareMediaToTarget', 'getDeviceInfo', 'inspectApkUri', 'copyText', 'sharePlainText', 'getNativeDiagLogs']
           .map(m => `${m}:${typeof native[m] === 'function' ? 'OK' : 'MISSING'}`)
           .join(', ')
       : 'AndroidNative bridge NOT available (Web browser mode)';
@@ -1697,8 +1732,10 @@ Optional action object (only when relevant):
     const keyLen = hasKey ? String(settings.aiKey).trim().length : 0;
 
     const allErrors = diagLogs
-      .filter(l => /\[(ERROR|PROMISE-ERR|NATIVE-JS-ERROR|NATIVE-WEBERR|NATIVE-WEBHOOK-ERR)/.test(l))
+      .filter(l => /\[(ERROR|PROMISE-ERR|NATIVE-JS-ERROR|NATIVE-WEBERR|NATIVE-WEBHOOK-ERR|NATIVE-AUTOCAP-ERR|NATIVE-YT-DIRECT-ERR|NATIVE-IG-DIRECT-ERR|NATIVE-FB-DIRECT-ERR|NATIVE-CLOUD-RENDER-ERR)/.test(l))
       .concat(nativeLogs.filter(l => /(ERROR|ERR|FAIL)/i.test(l)));
+
+    const vaultFlags = `Gemini:${settings.dcGeminiKey ? 'SET' : 'NO'} | YT:${settings.dcYtToken ? 'SET' : 'NO'} | Meta:${settings.dcMetaToken ? 'SET' : 'NO'} | GH:${settings.dcGhToken ? 'SET' : 'NO'}`;
 
     const lines = [
       '=== AI CreatorX Studio Debug Report ===',
@@ -1717,8 +1754,9 @@ Optional action object (only when relevant):
       `TTS Voices Count: ${installedVoices.length} | Sample: ${voiceLangs}`,
       '',
       '--- App State (Secrets Redacted) ---',
+      `Direct Vault (Zero Zapier): ${vaultFlags}`,
       `AI Brain: ${aiProv} | API Key: ${hasKey ? `SET (len ${keyLen}, REDACTED)` : 'NOT SET'}`,
-      `Zapier Webhook: ${savedWebhook ? `SET (host: ${safeUrlHost(savedWebhook)}, path REDACTED)` : 'NOT SET'}`,
+      `Zapier Webhook (legacy): ${savedWebhook ? `SET (host: ${safeUrlHost(savedWebhook)}, path REDACTED)` : 'NOT SET'}`,
       `Auto-Publish Checks: YT=${pubYt} IG=${pubIg} Privacy=${pubPriv}`,
       `Last Webhook Status: ${redactSecrets(webhookStatus)}`,
       `Public Video URL: ${redactSecrets(pubUrl)}`,
@@ -1737,7 +1775,7 @@ Optional action object (only when relevant):
       '',
       `--- Activity Timeline (Last 25 of ${diagLogs.length}) ---`,
       diagLogs.length ? diagLogs.slice(-25).map(x => redactSecrets(x)).join('\n') : '(Empty)',
-      '=== End Report (API Keys & Webhook URL Auto-Hidden) ==='
+      '=== End Report (API Keys, Tokens & Webhook Auto-Hidden) ==='
     ];
     return lines.join('\n');
   }
@@ -1788,7 +1826,7 @@ Optional action object (only when relevant):
   });
   document.getElementById('shareDiagBtn').addEventListener('click', () => {
     const txt = buildDebugReport();
-    if (native && native.sharePlainText) native.sharePlainText('AI CreatorX Studio v4.2 Report', txt);
+    if (native && native.sharePlainText) native.sharePlainText('AI CreatorX Studio v5.0 Report', txt);
     else copyDiagReport('Copied — share feature works inside APK!');
   });
   document.getElementById('clearDiagBtn').addEventListener('click', () => {
@@ -1801,12 +1839,277 @@ Optional action object (only when relevant):
     toast('Error logs cleared!');
   });
 
+  // ---------- v5.0 ZERO-ZAPIER DIRECT CONNECT VAULT & 1-COMMAND PIPELINE ----------
+  let lastCloudReleaseUrl = settings.lastCloudReleaseUrl || '';
+  let cloudPollTimer = null;
+
+  function loadDirectVaultUI() {
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setV('dcGeminiKey', settings.dcGeminiKey || settings.aiKey || '');
+    setV('dcGhToken', settings.dcGhToken || '');
+    setV('dcGhRepo', settings.dcGhRepo || 'shekhawatnitinsingh749-oss/ai-creatorx-voice-studio');
+    setV('dcYtToken', settings.dcYtToken || '');
+    setV('dcMetaToken', settings.dcMetaToken || '');
+    setV('dcIgId', settings.dcIgId || '17841444764594174');
+    setV('dcFbPageId', settings.dcFbPageId || '');
+  }
+
+  function saveDirectVault() {
+    const getV = (id) => (document.getElementById(id)?.value || '').trim();
+    settings.dcGeminiKey = getV('dcGeminiKey');
+    settings.dcGhToken = getV('dcGhToken');
+    settings.dcGhRepo = getV('dcGhRepo') || 'shekhawatnitinsingh749-oss/ai-creatorx-voice-studio';
+    settings.dcYtToken = getV('dcYtToken');
+    settings.dcMetaToken = getV('dcMetaToken');
+    settings.dcIgId = getV('dcIgId') || '17841444764594174';
+    settings.dcFbPageId = getV('dcFbPageId');
+    if (settings.dcGeminiKey && !settings.aiKey) {
+      settings.aiProvider = 'gemini';
+      settings.aiKey = settings.dcGeminiKey;
+      updateBrainBadge();
+    }
+    saveSettings();
+    toast('Direct Connect keys saved on phone ONLY!');
+    const st = document.getElementById('directPubStatus');
+    if (st) st.textContent = 'Keys saved locally on phone (never sent anywhere except official APIs).';
+  }
+
+  const saveVaultBtn = document.getElementById('saveDirectVaultBtn');
+  if (saveVaultBtn) saveVaultBtn.addEventListener('click', saveDirectVault);
+
+  function setPipeStep(id, state, label) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('running', 'done', 'err');
+    if (state) el.classList.add(state);
+    const pill = el.querySelector('.status-pill');
+    if (pill) pill.textContent = label;
+  }
+
+  window.__onDirectProgress = (tag, pct, msg) => {
+    if (tag === 'caption') {
+      const fill = document.getElementById('cmdProgressFill');
+      if (fill) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      const st = document.getElementById('cmdStatusLine');
+      if (st) st.textContent = msg;
+      if (pct >= 10 && pct < 84) setPipeStep('stepSynco', 'running', `${pct}%`);
+      if (pct >= 84 && pct < 100) {
+        setPipeStep('stepSynco', 'done', 'Active');
+        setPipeStep('stepKatha', 'running', 'Writing');
+        setPipeStep('stepRango', 'running', 'Designing');
+        setPipeStep('stepAaroh', 'running', 'SEO');
+      }
+    } else {
+      const fill = document.getElementById('directPubProgress');
+      if (fill) fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      const st = document.getElementById('directPubStatus');
+      if (st) st.textContent = msg;
+    }
+  };
+
+  window.__onAutoCaptionDone = (res) => {
+    if (!res || !res.ok) {
+      const err = (res && res.error) || 'Auto-caption failed.';
+      document.getElementById('cmdStatusLine').textContent = 'Error: ' + err;
+      setPipeStep('stepSynco', 'err', 'Error');
+      toast('Error: ' + err.slice(0, 60));
+      return;
+    }
+    const srt = String(res.srt || res.transcript || '').trim();
+    document.getElementById('cmdSrtOut').value = srt;
+    if (res.title) document.getElementById('postTitle').value = res.title;
+    if (res.caption) {
+      const fullCap = (res.hook ? res.hook + '\n\n' : '') + res.caption;
+      document.getElementById('postCaption').value = fullCap;
+      document.getElementById('genCapOut').value = fullCap;
+    }
+    if (res.tags) document.getElementById('postTags').value = Array.isArray(res.tags) ? res.tags.join(', ') : String(res.tags);
+    if (res.thumb_badge) document.getElementById('thBadge').value = String(res.thumb_badge).slice(0, 22);
+    if (res.thumb_line1) document.getElementById('thLine1').value = String(res.thumb_line1).slice(0, 16);
+    if (res.thumb_line2) document.getElementById('thLine2').value = String(res.thumb_line2).slice(0, 16);
+    renderThumb();
+    setPipeStep('stepSynco', 'done', 'SRT Ready');
+    setPipeStep('stepKatha', 'done', 'Hook OK');
+    setPipeStep('stepRango', 'done', 'Thumb OK');
+    setPipeStep('stepAaroh', 'done', 'SEO OK');
+    setPipeStep('stepVahan', 'done', 'Review Now');
+    document.getElementById('cmdProgressFill').style.width = '100%';
+    document.getElementById('cmdStatusLine').textContent = `Complete! Detected lang: ${res.detected_lang || 'auto'} · Review & Direct Post dabao!`;
+    addTask('synco', 'Auto-captioned video + full squad pack: ' + (res.title || '').slice(0, 42), 'Done');
+    playQueue([{ id: 'head', text: 'Done bhai! Synco ne subtitles bana di hain, Katha ne hook likh diya, Rango ne thumbnail update kar diya aur Aaroh ne YouTube SEO ready kar diya. Review karke direct post kar do!' }]);
+  };
+
+  window.__onDirectPublishResult = (res) => {
+    const st = document.getElementById('directPubStatus');
+    if (!res || !res.ok) {
+      const msg = `${(res && res.platform) || 'Publish'} failed: ${(res && res.error) || 'Unknown error'}`;
+      if (st) st.textContent = msg;
+      toast(msg.slice(0, 70));
+      return;
+    }
+    if (res.platform === 'youtube') {
+      if (st) st.textContent = `YouTube LIVE (Direct, Zero Zapier!): ${res.url}`;
+      addTask('vahan', `Direct YT upload: ${res.videoId}`, 'Done');
+      // Auto-push Rango canvas thumbnail PNG straight to YouTube!
+      const ytTok = (settings.dcYtToken || '').trim();
+      const cv = document.getElementById('thumbCanvas');
+      if (ytTok && cv && native && native.uploadThumbDirectYouTube) {
+        renderThumb();
+        native.uploadThumbDirectYouTube(ytTok, res.videoId, cv.toDataURL('image/png'));
+      }
+      playQueue([{ id: 'vahan', text: 'Shabaash bhai! Video bina Zapier ke seedha YouTube par upload ho gaya aur thumbnail bhi lag raha hai!' }]);
+    } else if (res.platform === 'youtube_thumb') {
+      if (st) st.textContent += ' · Custom thumbnail attached!';
+    } else if (res.platform === 'instagram') {
+      if (st) st.textContent = `Instagram Reel LIVE (Direct, Zero Zapier!): ${res.url || res.mediaId}`;
+      addTask('vahan', `Direct IG Reel: ${res.mediaId}`, 'Done');
+      playQueue([{ id: 'vahan', text: 'Instagram Reel bina Zapier ke seedha publish ho gaya bhai!' }]);
+    } else if (res.platform === 'facebook') {
+      if (st) st.textContent = `Facebook Video LIVE (Direct!): ${res.url}`;
+      addTask('vahan', `Direct FB Video: ${res.mediaId}`, 'Done');
+    }
+  };
+
+  window.__onCloudRenderDispatched = (res) => {
+    const st = document.getElementById('cloudStatusLine');
+    if (!res || !res.ok) {
+      if (st) st.textContent = 'Cloud dispatch failed: ' + ((res && res.error) || 'Check GitHub PAT (workflow scope)');
+      toast('Cloud start failed!');
+      return;
+    }
+    if (st) st.textContent = `Cloud render started on GitHub (${res.repo})! Status auto-checking...`;
+    addTask('synco', 'Started cloud video render: ' + (document.getElementById('cloudTopic').value || '').slice(0, 40), 'Draft Ready');
+    clearInterval(cloudPollTimer);
+    cloudPollTimer = setInterval(() => {
+      if (native && native.pollCloudRender && settings.dcGhToken) {
+        native.pollCloudRender(settings.dcGhToken, settings.dcGhRepo || '');
+      }
+    }, 15000);
+  };
+
+  window.__onCloudRenderStatus = (res) => {
+    const st = document.getElementById('cloudStatusLine');
+    if (!res || !res.ok) {
+      if (st) st.textContent = 'Status check error: ' + ((res && res.error) || 'unknown');
+      return;
+    }
+    if (res.status === 'none') { if (st) st.textContent = 'Abhi koi cloud render run nahi mila.'; return; }
+    if (res.releaseUrl) {
+      lastCloudReleaseUrl = res.releaseUrl;
+      settings.lastCloudReleaseUrl = res.releaseUrl;
+      saveSettings();
+    }
+    if (st) st.textContent = `Run #${res.id}: ${res.status}${res.conclusion ? ' (' + res.conclusion + ')' : ''}`;
+    if (res.status === 'completed') {
+      clearInterval(cloudPollTimer);
+      if (res.conclusion === 'success') {
+        toast('Cloud video ready! Tap "Open Release".');
+        playQueue([{ id: 'synco', text: 'Cloud video render complete ho gaya bhai! Open Release dabao aur MP4, subtitles, thumbnail download ya direct publish kar lo!' }]);
+      }
+    }
+  };
+
+  // Wire Command tab buttons
+  const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  bind('cmdPickVideoBtn', () => {
+    if (native && native.pickVideo) native.pickVideo();
+    else toast('Video picker works inside Android APK.');
+  });
+  bind('cmdRunCaptionBtn', () => {
+    const gKey = (settings.dcGeminiKey || settings.aiKey || document.getElementById('dcGeminiKey')?.value || '').trim();
+    if (!gKey) { toast('Pehle Direct Connect mein Gemini Key save karo!'); goTab('publish'); return; }
+    if (!native || !native.uploadAndCaptionViaGemini) { toast('Direct video streaming works inside installed APK v5.0.'); return; }
+    const hint = (document.getElementById('cmdHintTopic')?.value || '').trim();
+    document.getElementById('cmdProgressFill').style.width = '5%';
+    setPipeStep('stepSynco', 'running', 'Starting');
+    setPipeStep('stepKatha', '', 'Waiting');
+    setPipeStep('stepRango', '', 'Waiting');
+    setPipeStep('stepAaroh', '', 'Waiting');
+    setPipeStep('stepVahan', '', 'Waiting');
+    native.uploadAndCaptionViaGemini(gKey, hint);
+  });
+  bind('cmdSaveSrtBtn', () => {
+    const srt = document.getElementById('cmdSrtOut').value.trim();
+    if (!srt) { toast('Abhi .srt captions empty hain.'); return; }
+    const fn = 'aicreatorx-' + Date.now() + '.srt';
+    if (native && native.saveTextFileToDownloads) native.saveTextFileToDownloads(fn, srt, 'application/x-subrip');
+    else copyAny('SRT Subtitles', srt);
+  });
+  bind('cmdCopySrtBtn', () => {
+    const srt = document.getElementById('cmdSrtOut').value.trim();
+    if (srt) copyAny('SRT Subtitles', srt);
+    else toast('Abhi captions empty hain.');
+  });
+  bind('cmdGoPostBtn', () => goTab('publish'));
+  bind('cmdJumpVaultBtn', () => {
+    goTab('publish');
+    const c = document.getElementById('directVaultCard');
+    if (c) c.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  bind('cloudStartBtn', () => {
+    saveDirectVault();
+    const tok = (settings.dcGhToken || '').trim();
+    const topic = (document.getElementById('cloudTopic')?.value || '').trim();
+    if (!tok) { toast('Pehle Direct Connect mein GitHub PAT save karo!'); goTab('publish'); return; }
+    if (!topic) { toast('Pehle 1-Command topic likho!'); return; }
+    if (!native || !native.dispatchCloudRender) { toast('Cloud dispatch works inside APK v5.0.'); return; }
+    const inputs = {
+      mode: document.getElementById('cloudMode').value || 'topic_to_video',
+      topic,
+      source_video_url: (document.getElementById('cloudSrcUrl')?.value || '').trim(),
+      aspect: document.getElementById('cloudAspect').value || '9x16',
+      speed: (document.getElementById('cloudSpeed')?.value || '1.45').trim(),
+      cta_keyword: (document.getElementById('cloudCta')?.value || 'AI').trim()
+    };
+    document.getElementById('cloudStatusLine').textContent = 'Triggering GitHub Actions Cloud Render (Zero Zapier)...';
+    native.dispatchCloudRender(tok, settings.dcGhRepo || '', JSON.stringify(inputs));
+  });
+  bind('cloudPollBtn', () => {
+    if (!settings.dcGhToken) { toast('GitHub PAT save karo!'); return; }
+    if (native && native.pollCloudRender) native.pollCloudRender(settings.dcGhToken, settings.dcGhRepo || '');
+  });
+  bind('cloudOpenReleaseBtn', () => {
+    if (lastCloudReleaseUrl) openExternal(lastCloudReleaseUrl);
+    else toast('Abhi koi completed release link nahi mila — Check Status dabao.');
+  });
+
+  bind('directYtPubBtn', () => {
+    saveDirectVault();
+    if (!settings.dcYtToken) { toast('YouTube OAuth Bearer Token (ya29...) save karo!'); return; }
+    if (!native || !native.uploadVideoDirectYouTube) { toast('Direct YT upload works inside APK v5.0.'); return; }
+    const title = document.getElementById('postTitle').value.trim();
+    const desc = document.getElementById('postCaption').value.trim();
+    const tags = document.getElementById('postTags').value.trim();
+    const priv = document.getElementById('autoPubPrivacy').value || 'private';
+    native.uploadVideoDirectYouTube(settings.dcYtToken, title, desc, tags, priv, '28');
+  });
+  bind('directIgPubBtn', () => {
+    saveDirectVault();
+    if (!settings.dcMetaToken || !settings.dcIgId) { toast('Meta Token + IG User ID save karo!'); return; }
+    if (!native || !native.publishInstagramDirect) { toast('Direct IG publish works inside APK v5.0.'); return; }
+    const vUrl = document.getElementById('publicVideoUrl').value.trim();
+    const cUrl = document.getElementById('publicThumbUrl').value.trim();
+    const cap = document.getElementById('postCaption').value.trim();
+    native.publishInstagramDirect(settings.dcMetaToken, settings.dcIgId, vUrl, cUrl, cap);
+  });
+  bind('directFbPubBtn', () => {
+    saveDirectVault();
+    if (!settings.dcMetaToken || !settings.dcFbPageId) { toast('Meta Token + Facebook Page ID save karo!'); return; }
+    if (!native || !native.publishFacebookDirect) { toast('Direct FB publish works inside APK v5.0.'); return; }
+    const vUrl = document.getElementById('publicVideoUrl').value.trim();
+    const title = document.getElementById('postTitle').value.trim();
+    const cap = document.getElementById('postCaption').value.trim();
+    native.publishFacebookDirect(settings.dcMetaToken, settings.dcFbPageId, vUrl, title, cap);
+  });
+
   // Init
   renderLedger();
   renderSocialHub();
   renderQueueTargets();
   renderThumb();
   refreshDeviceInfo();
+  loadDirectVaultUI();
   updateBrainBadge();
   renderDiagReport();
   if (activeDownloadId) pollDownload();

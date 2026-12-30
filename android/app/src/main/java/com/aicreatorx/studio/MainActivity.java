@@ -94,7 +94,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String safe = String.valueOf(msg == null ? "" : msg)
                 .replaceAll("https://hooks\\.zapier\\.com/hooks/catch/[^\\s\"')]+", "https://hooks.zapier.com/hooks/catch/[REDACTED]")
                 .replaceAll("AIza[0-9A-Za-z_\\-]{20,}", "[REDACTED_KEY]")
-                .replaceAll("sk-[0-9A-Za-z_\\-]{16,}", "[REDACTED_KEY]");
+                .replaceAll("sk-[0-9A-Za-z_\\-]{16,}", "[REDACTED_KEY]")
+                .replaceAll("EAA[0-9A-Za-z]{20,}", "[REDACTED_META_TOKEN]")
+                .replaceAll("ya29\\.[0-9A-Za-z_\\-]{20,}", "[REDACTED_OAUTH_TOKEN]")
+                .replaceAll("(ghp_|github_pat_)[0-9A-Za-z_]{16,}", "[REDACTED_GH_TOKEN]");
         if (safe.length() > 260) safe = safe.substring(0, 260) + "...";
         String entry = "[" + level + "] " + safe;
         synchronized (nativeDiagLogs) {
@@ -1003,6 +1006,538 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     Toast.makeText(MainActivity.this, "Share sheet nahi khul paya.", Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        // ---------- v5.0 ZERO-ZAPIER DIRECT CONNECT & AUTO-CAPTION STREAMING BRIDGES ----------
+        private long resolveUriSize(Uri uri) {
+            try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    int idx = c.getColumnIndex(OpenableColumns.SIZE);
+                    if (idx >= 0 && !c.isNull(idx)) return c.getLong(idx);
+                }
+            } catch (Exception ignored) {}
+            try (android.content.res.AssetFileDescriptor afd = getContentResolver().openAssetFileDescriptor(uri, "r")) {
+                if (afd != null && afd.getLength() > 0) return afd.getLength();
+            } catch (Exception ignored) {}
+            return -1;
+        }
+
+        private String readStream(InputStream is) throws Exception {
+            if (is == null) return "";
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+            }
+            return sb.toString();
+        }
+
+        private void emitProgress(String tag, int pct, String msg) {
+            callJs("window.__onDirectProgress && window.__onDirectProgress("
+                    + JSONObject.quote(tag) + "," + pct + "," + JSONObject.quote(msg) + ");");
+        }
+
+        @JavascriptInterface
+        public String getSelectedVideoMeta() {
+            JSONObject o = new JSONObject();
+            try {
+                if (selectedVideoUri == null) {
+                    o.put("ok", false);
+                    return o.toString();
+                }
+                long sz = resolveUriSize(selectedVideoUri);
+                String mime = getContentResolver().getType(selectedVideoUri);
+                o.put("ok", true);
+                o.put("name", selectedVideoName.isEmpty() ? "video.mp4" : selectedVideoName);
+                o.put("sizeBytes", sz);
+                o.put("mime", mime != null ? mime : "video/mp4");
+            } catch (Exception e) {
+                try { o.put("ok", false); o.put("error", e.getMessage()); } catch (Exception ignored) {}
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public void saveTextFileToDownloads(String filename, String content, String mimeType) {
+            new Thread(() -> {
+                try {
+                    String safeName = (filename == null || filename.trim().isEmpty())
+                            ? "aicreatorx-captions.srt"
+                            : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                    String mime = (mimeType == null || mimeType.trim().isEmpty()) ? "application/x-subrip" : mimeType.trim();
+                    byte[] data = (content != null ? content : "").getBytes(StandardCharsets.UTF_8);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                        cv.put(MediaStore.Downloads.MIME_TYPE, mime);
+                        cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AICreatorX");
+                        Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                        if (uri == null) throw new Exception("MediaStore Downloads null");
+                        try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                            if (os == null) throw new Exception("OutputStream null");
+                            os.write(data);
+                        }
+                    } else {
+                        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AICreatorX");
+                        if (!dir.exists()) dir.mkdirs();
+                        try (FileOutputStream fos = new FileOutputStream(new File(dir, safeName))) {
+                            fos.write(data);
+                        }
+                    }
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved: Downloads/AICreatorX/" + safeName, Toast.LENGTH_LONG).show());
+                    addNativeLog("SRT", "Saved " + safeName + " (" + data.length + " bytes)");
+                } catch (Exception e) {
+                    addNativeLog("SRT-ERR", String.valueOf(e.getMessage()));
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this, "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void uploadAndCaptionViaGemini(String apiKey, String hintTopic) {
+            new Thread(() -> {
+                try {
+                    if (selectedVideoUri == null) throw new Exception("Pehle phone se 1 video select karo!");
+                    if (apiKey == null || apiKey.trim().length() < 15) throw new Exception("Valid Gemini API Key (AIza...) Direct Connect mein save karo!");
+                    String mime = getContentResolver().getType(selectedVideoUri);
+                    if (mime == null || mime.isEmpty()) mime = "video/mp4";
+                    long size = resolveUriSize(selectedVideoUri);
+                    if (size <= 0) throw new Exception("Video size read nahi ho paya — gallery se dobara select karo.");
+
+                    emitProgress("caption", 5, "Gemini Files resumable session start ho rahi hai...");
+                    URL initUrl = new URL("https://generativelanguage.googleapis.com/upload/v1beta/files?key=" + Uri.encode(apiKey.trim()));
+                    HttpURLConnection initConn = (HttpURLConnection) initUrl.openConnection();
+                    initConn.setRequestMethod("POST");
+                    initConn.setDoOutput(true);
+                    initConn.setConnectTimeout(15000);
+                    initConn.setReadTimeout(30000);
+                    initConn.setRequestProperty("X-Goog-Upload-Protocol", "resumable");
+                    initConn.setRequestProperty("X-Goog-Upload-Command", "start");
+                    initConn.setRequestProperty("X-Goog-Upload-Header-Content-Length", String.valueOf(size));
+                    initConn.setRequestProperty("X-Goog-Upload-Header-Content-Type", mime);
+                    initConn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    JSONObject meta = new JSONObject().put("file", new JSONObject().put("display_name", selectedVideoName.isEmpty() ? "video.mp4" : selectedVideoName));
+                    try (OutputStream os = initConn.getOutputStream()) {
+                        os.write(meta.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                    int initCode = initConn.getResponseCode();
+                    String uploadUrl = initConn.getHeaderField("X-Goog-Upload-URL");
+                    if (uploadUrl == null) uploadUrl = initConn.getHeaderField("x-goog-upload-url");
+                    String initErr = (initCode >= 400) ? readStream(initConn.getErrorStream()) : "";
+                    initConn.disconnect();
+                    if (initCode < 200 || initCode >= 300 || uploadUrl == null || uploadUrl.isEmpty()) {
+                        throw new Exception("Gemini upload init HTTP " + initCode + " " + initErr);
+                    }
+
+                    // Stream video in 64KB chunks (safe even for 200MB+ videos!)
+                    HttpURLConnection upConn = (HttpURLConnection) new URL(uploadUrl).openConnection();
+                    upConn.setRequestMethod("POST");
+                    upConn.setDoOutput(true);
+                    upConn.setFixedLengthStreamingMode(size);
+                    upConn.setConnectTimeout(20000);
+                    upConn.setReadTimeout(300000);
+                    upConn.setRequestProperty("Content-Length", String.valueOf(size));
+                    upConn.setRequestProperty("X-Goog-Upload-Offset", "0");
+                    upConn.setRequestProperty("X-Goog-Upload-Command", "upload, finalize");
+                    byte[] buf = new byte[65536];
+                    long sent = 0;
+                    int lastPct = 5;
+                    try (InputStream is = getContentResolver().openInputStream(selectedVideoUri);
+                         OutputStream os = upConn.getOutputStream()) {
+                        if (is == null) throw new Exception("Video stream open nahi ho paya.");
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            os.write(buf, 0, n);
+                            sent += n;
+                            int pct = 10 + (int) Math.min(55, (sent * 55) / size);
+                            if (pct >= lastPct + 4) {
+                                lastPct = pct;
+                                emitProgress("caption", pct, "Video Gemini ko stream ho raha hai... " + (sent / (1024 * 1024)) + " / " + Math.max(1, size / (1024 * 1024)) + " MB");
+                            }
+                        }
+                    }
+                    int upCode = upConn.getResponseCode();
+                    String upBody = readStream(upCode < 300 ? upConn.getInputStream() : upConn.getErrorStream());
+                    upConn.disconnect();
+                    if (upCode < 200 || upCode >= 300) throw new Exception("Gemini video upload HTTP " + upCode + " " + upBody);
+
+                    JSONObject fileObj = new JSONObject(upBody).optJSONObject("file");
+                    if (fileObj == null) throw new Exception("Gemini file metadata missing");
+                    String fileName = fileObj.optString("name");
+                    String fileUri = fileObj.optString("uri");
+                    String state = fileObj.optString("state", "PROCESSING");
+
+                    // Wait for ACTIVE processing
+                    int polls = 0;
+                    while ("PROCESSING".equalsIgnoreCase(state) && polls < 45) {
+                        emitProgress("caption", 68 + Math.min(12, polls / 3), "AI video sun aur samajh raha hai...");
+                        Thread.sleep(3000);
+                        polls++;
+                        HttpURLConnection pollConn = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/" + fileName + "?key=" + Uri.encode(apiKey.trim())).openConnection();
+                        pollConn.setConnectTimeout(10000);
+                        pollConn.setReadTimeout(15000);
+                        String pBody = readStream(pollConn.getResponseCode() < 300 ? pollConn.getInputStream() : pollConn.getErrorStream());
+                        pollConn.disconnect();
+                        JSONObject pObj = new JSONObject(pBody);
+                        state = pObj.optString("state", "FAILED");
+                        fileUri = pObj.optString("uri", fileUri);
+                    }
+                    if (!"ACTIVE".equalsIgnoreCase(state)) {
+                        throw new Exception("Video processing state: " + state);
+                    }
+
+                    emitProgress("caption", 84, "Katha + Synco + Rango + Aaroh sab milkar pack bana rahe hain...");
+                    String prompt = "Watch and listen to this entire video carefully. Hint topic (optional): "
+                            + (hintTopic == null ? "" : hintTopic) + ".\n"
+                            + "Act as AI CreatorX's 4 specialists collaborating together:\n"
+                            + "1. Synco: Accurate timestamped transcript & valid SRT subtitle file matching the spoken words (keep natural Hindi/Hinglish/English language as spoken).\n"
+                            + "2. Katha: Scroll-stopping 1-line opening hook + engaging social caption + 6 hashtags including #AICreatorX.\n"
+                            + "3. Rango: Punchy thumbnail badge (<=22 chars), line1 (<=16 chars), line2 (<=16 chars).\n"
+                            + "4. Aaroh: Clickable honest YouTube title (<=95 chars) + comma-separated tags string.\n"
+                            + "Return ONLY valid JSON:\n"
+                            + "{\"detected_lang\":\"hi\",\"transcript\":\"...\",\"srt\":\"1\\n00:00:00,000 --> 00:00:03,000\\n...\",\"hook\":\"...\",\"title\":\"...\",\"caption\":\"...\",\"tags\":\"AI CreatorX, tag2, tag3\",\"thumb_badge\":\"...\",\"thumb_line1\":\"...\",\"thumb_line2\":\"...\"}";
+
+                    JSONObject reqBody = new JSONObject();
+                    JSONArray parts = new JSONArray();
+                    parts.put(new JSONObject().put("file_data", new JSONObject().put("mime_type", mime).put("file_uri", fileUri)));
+                    parts.put(new JSONObject().put("text", prompt));
+                    reqBody.put("contents", new JSONArray().put(new JSONObject().put("parts", parts)));
+                    reqBody.put("generationConfig", new JSONObject().put("responseMimeType", "application/json"));
+
+                    HttpURLConnection genConn = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + Uri.encode(apiKey.trim())).openConnection();
+                    genConn.setRequestMethod("POST");
+                    genConn.setDoOutput(true);
+                    genConn.setConnectTimeout(20000);
+                    genConn.setReadTimeout(180000);
+                    genConn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    try (OutputStream os = genConn.getOutputStream()) {
+                        os.write(reqBody.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                    int genCode = genConn.getResponseCode();
+                    String genBody = readStream(genCode < 300 ? genConn.getInputStream() : genConn.getErrorStream());
+                    genConn.disconnect();
+                    if (genCode < 200 || genCode >= 300) throw new Exception("Gemini generate HTTP " + genCode + " " + genBody);
+
+                    String rawText = new JSONObject(genBody)
+                            .getJSONArray("candidates").getJSONObject(0)
+                            .getJSONObject("content").getJSONArray("parts").getJSONObject(0)
+                            .getString("text")
+                            .replaceAll("```json|```", "").trim();
+
+                    JSONObject outObj = new JSONObject(rawText);
+                    outObj.put("ok", true);
+                    emitProgress("caption", 100, "Auto-caption + Hook + Thumbnail + SEO Ready!");
+                    addNativeLog("AUTOCAP", "Gemini video pack ready (" + (size / 1024) + " KB)");
+                    callJs("window.__onAutoCaptionDone && window.__onAutoCaptionDone(" + outObj.toString() + ");");
+                } catch (Exception e) {
+                    addNativeLog("AUTOCAP-ERR", String.valueOf(e.getMessage()));
+                    JSONObject err = new JSONObject();
+                    try { err.put("ok", false); err.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onAutoCaptionDone && window.__onAutoCaptionDone(" + err.toString() + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void uploadVideoDirectYouTube(String bearerToken, String title, String description, String tagsCsv, String privacy, String categoryId) {
+            new Thread(() -> {
+                try {
+                    if (selectedVideoUri == null) throw new Exception("Pehle phone se 1 video select karo!");
+                    if (bearerToken == null || bearerToken.trim().length() < 20) throw new Exception("YouTube OAuth Bearer Token Direct Connect mein save karo!");
+                    long size = resolveUriSize(selectedVideoUri);
+                    if (size <= 0) throw new Exception("Video size read nahi ho paya.");
+                    String mime = getContentResolver().getType(selectedVideoUri);
+                    if (mime == null || mime.isEmpty()) mime = "video/mp4";
+
+                    JSONObject snippet = new JSONObject();
+                    snippet.put("title", title != null && !title.trim().isEmpty() ? title.trim() : "AI CreatorX Video");
+                    snippet.put("description", description != null ? description : "");
+                    snippet.put("categoryId", (categoryId != null && !categoryId.isEmpty()) ? categoryId : "28");
+                    if (tagsCsv != null && !tagsCsv.trim().isEmpty()) {
+                        JSONArray tags = new JSONArray();
+                        for (String t : tagsCsv.split(",")) {
+                            String ct = t.trim();
+                            if (!ct.isEmpty()) tags.put(ct);
+                        }
+                        snippet.put("tags", tags);
+                    }
+                    JSONObject status = new JSONObject();
+                    status.put("privacyStatus", (privacy != null && !privacy.isEmpty()) ? privacy : "private");
+                    status.put("selfDeclaredMadeForKids", false);
+                    JSONObject body = new JSONObject().put("snippet", snippet).put("status", status);
+
+                    emitProgress("youtube", 5, "YouTube Data API v3 resumable session shuru...");
+                    HttpURLConnection init = (HttpURLConnection) new URL("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status&notifySubscribers=true").openConnection();
+                    init.setRequestMethod("POST");
+                    init.setDoOutput(true);
+                    init.setConnectTimeout(15000);
+                    init.setReadTimeout(30000);
+                    init.setRequestProperty("Authorization", "Bearer " + bearerToken.trim());
+                    init.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    init.setRequestProperty("X-Upload-Content-Type", mime);
+                    init.setRequestProperty("X-Upload-Content-Length", String.valueOf(size));
+                    try (OutputStream os = init.getOutputStream()) {
+                        os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                    int ic = init.getResponseCode();
+                    String loc = init.getHeaderField("Location");
+                    String iErr = (ic >= 400) ? readStream(init.getErrorStream()) : "";
+                    init.disconnect();
+                    if (ic < 200 || ic >= 300 || loc == null || loc.isEmpty()) {
+                        throw new Exception("YouTube init HTTP " + ic + " " + iErr);
+                    }
+
+                    HttpURLConnection put = (HttpURLConnection) new URL(loc).openConnection();
+                    put.setRequestMethod("PUT");
+                    put.setDoOutput(true);
+                    put.setFixedLengthStreamingMode(size);
+                    put.setConnectTimeout(20000);
+                    put.setReadTimeout(600000);
+                    put.setRequestProperty("Content-Type", mime);
+                    put.setRequestProperty("Content-Length", String.valueOf(size));
+                    byte[] buf = new byte[65536];
+                    long sent = 0;
+                    int lastPct = 5;
+                    try (InputStream is = getContentResolver().openInputStream(selectedVideoUri);
+                         OutputStream os = put.getOutputStream()) {
+                        if (is == null) throw new Exception("Video file read failed.");
+                        int n;
+                        while ((n = is.read(buf)) != -1) {
+                            os.write(buf, 0, n);
+                            sent += n;
+                            int pct = 8 + (int) Math.min(90, (sent * 90) / size);
+                            if (pct >= lastPct + 3) {
+                                lastPct = pct;
+                                emitProgress("youtube", pct, "YouTube uploading... " + pct + "% (" + (sent / (1024 * 1024)) + " MB)");
+                            }
+                        }
+                    }
+                    int pc = put.getResponseCode();
+                    String pBody = readStream(pc < 300 ? put.getInputStream() : put.getErrorStream());
+                    put.disconnect();
+                    if (pc < 200 || pc >= 300) throw new Exception("YouTube upload HTTP " + pc + " " + pBody);
+
+                    JSONObject res = new JSONObject(pBody);
+                    String vid = res.optString("id");
+                    JSONObject out = new JSONObject()
+                            .put("ok", true)
+                            .put("platform", "youtube")
+                            .put("videoId", vid)
+                            .put("url", "https://www.youtube.com/watch?v=" + vid);
+                    emitProgress("youtube", 100, "YouTube LIVE: " + vid);
+                    addNativeLog("YT-DIRECT", "Uploaded " + vid);
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                } catch (Exception e) {
+                    addNativeLog("YT-DIRECT-ERR", String.valueOf(e.getMessage()));
+                    JSONObject out = new JSONObject();
+                    try { out.put("ok", false).put("platform", "youtube").put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void uploadThumbDirectYouTube(String bearerToken, String videoId, String pngDataUrl) {
+            new Thread(() -> {
+                try {
+                    if (videoId == null || videoId.isEmpty() || bearerToken == null || bearerToken.trim().length() < 20) {
+                        throw new Exception("Missing YouTube videoId or token");
+                    }
+                    String b64 = pngDataUrl.contains(",") ? pngDataUrl.substring(pngDataUrl.indexOf(",") + 1) : pngDataUrl;
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=" + Uri.encode(videoId)).openConnection();
+                    c.setRequestMethod("POST");
+                    c.setDoOutput(true);
+                    c.setFixedLengthStreamingMode(bytes.length);
+                    c.setRequestProperty("Authorization", "Bearer " + bearerToken.trim());
+                    c.setRequestProperty("Content-Type", "image/png");
+                    try (OutputStream os = c.getOutputStream()) { os.write(bytes); }
+                    int code = c.getResponseCode();
+                    String resp = readStream(code < 300 ? c.getInputStream() : c.getErrorStream());
+                    c.disconnect();
+                    boolean ok = code >= 200 && code < 300;
+                    addNativeLog(ok ? "YT-THUMB" : "YT-THUMB-ERR", "HTTP " + code);
+                    JSONObject out = new JSONObject().put("ok", ok).put("platform", "youtube_thumb").put("videoId", videoId).put("error", ok ? "" : resp);
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                } catch (Exception e) {
+                    JSONObject out = new JSONObject();
+                    try { out.put("ok", false).put("platform", "youtube_thumb").put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void publishInstagramDirect(String accessToken, String igUserId, String publicVideoUrl, String coverUrl, String caption) {
+            new Thread(() -> {
+                try {
+                    if (accessToken == null || accessToken.trim().length() < 20) throw new Exception("Meta Graph Token Direct Connect mein daalo!");
+                    if (igUserId == null || igUserId.trim().isEmpty()) throw new Exception("IG User ID missing hai!");
+                    if (publicVideoUrl == null || !publicVideoUrl.startsWith("https://")) throw new Exception("Instagram API ke liye public https:// MP4 URL chahiye!");
+
+                    emitProgress("instagram", 15, "Instagram container create ho raha hai...");
+                    StringBuilder form = new StringBuilder();
+                    form.append("media_type=REELS");
+                    form.append("&video_url=").append(Uri.encode(publicVideoUrl.trim()));
+                    form.append("&caption=").append(Uri.encode(caption != null ? caption : ""));
+                    if (coverUrl != null && coverUrl.startsWith("https://")) {
+                        form.append("&cover_url=").append(Uri.encode(coverUrl.trim()));
+                    }
+                    form.append("&access_token=").append(Uri.encode(accessToken.trim()));
+
+                    HttpURLConnection c1 = (HttpURLConnection) new URL("https://graph.facebook.com/v21.0/" + Uri.encode(igUserId.trim()) + "/media").openConnection();
+                    c1.setRequestMethod("POST");
+                    c1.setDoOutput(true);
+                    c1.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                    try (OutputStream os = c1.getOutputStream()) { os.write(form.toString().getBytes(StandardCharsets.UTF_8)); }
+                    int code1 = c1.getResponseCode();
+                    String b1 = readStream(code1 < 300 ? c1.getInputStream() : c1.getErrorStream());
+                    c1.disconnect();
+                    if (code1 < 200 || code1 >= 300) throw new Exception("IG create HTTP " + code1 + " " + b1);
+                    String creationId = new JSONObject(b1).getString("id");
+
+                    String status = "IN_PROGRESS";
+                    int tries = 0;
+                    while (!"FINISHED".equalsIgnoreCase(status) && !"ERROR".equalsIgnoreCase(status) && tries < 36) {
+                        emitProgress("instagram", 30 + Math.min(55, tries * 2), "Instagram video process kar raha hai... (" + (tries * 5) + "s)");
+                        Thread.sleep(5000);
+                        tries++;
+                        HttpURLConnection st = (HttpURLConnection) new URL("https://graph.facebook.com/v21.0/" + creationId + "?fields=status_code&access_token=" + Uri.encode(accessToken.trim())).openConnection();
+                        String sb = readStream(st.getResponseCode() < 300 ? st.getInputStream() : st.getErrorStream());
+                        st.disconnect();
+                        status = new JSONObject(sb).optString("status_code", "ERROR");
+                    }
+                    if (!"FINISHED".equalsIgnoreCase(status)) throw new Exception("IG container status: " + status);
+
+                    emitProgress("instagram", 90, "Instagram Reel publish ho raha hai...");
+                    HttpURLConnection pub = (HttpURLConnection) new URL("https://graph.facebook.com/v21.0/" + Uri.encode(igUserId.trim()) + "/media_publish").openConnection();
+                    pub.setRequestMethod("POST");
+                    pub.setDoOutput(true);
+                    pub.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                    String pf = "creation_id=" + Uri.encode(creationId) + "&access_token=" + Uri.encode(accessToken.trim());
+                    try (OutputStream os = pub.getOutputStream()) { os.write(pf.getBytes(StandardCharsets.UTF_8)); }
+                    int pc = pub.getResponseCode();
+                    String pb = readStream(pc < 300 ? pub.getInputStream() : pub.getErrorStream());
+                    pub.disconnect();
+                    if (pc < 200 || pc >= 300) throw new Exception("IG publish HTTP " + pc + " " + pb);
+                    String mediaId = new JSONObject(pb).getString("id");
+
+                    String permalink = "";
+                    try {
+                        HttpURLConnection pm = (HttpURLConnection) new URL("https://graph.facebook.com/v21.0/" + mediaId + "?fields=permalink&access_token=" + Uri.encode(accessToken.trim())).openConnection();
+                        permalink = new JSONObject(readStream(pm.getInputStream())).optString("permalink", "");
+                        pm.disconnect();
+                    } catch (Exception ignored) {}
+
+                    emitProgress("instagram", 100, "Instagram Reel LIVE!");
+                    addNativeLog("IG-DIRECT", "Published " + mediaId);
+                    JSONObject out = new JSONObject().put("ok", true).put("platform", "instagram").put("mediaId", mediaId).put("url", permalink);
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                } catch (Exception e) {
+                    addNativeLog("IG-DIRECT-ERR", String.valueOf(e.getMessage()));
+                    JSONObject out = new JSONObject();
+                    try { out.put("ok", false).put("platform", "instagram").put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void publishFacebookDirect(String pageToken, String pageId, String publicVideoUrl, String title, String description) {
+            new Thread(() -> {
+                try {
+                    if (pageToken == null || pageToken.trim().length() < 20) throw new Exception("Facebook Page Token Direct Connect mein daalo!");
+                    if (pageId == null || pageId.trim().isEmpty()) throw new Exception("Facebook Page ID missing hai!");
+                    if (publicVideoUrl == null || !publicVideoUrl.startsWith("https://")) throw new Exception("Public https:// MP4 URL chahiye!");
+
+                    String form = "file_url=" + Uri.encode(publicVideoUrl.trim())
+                            + "&title=" + Uri.encode(title != null ? title : "")
+                            + "&description=" + Uri.encode(description != null ? description : "")
+                            + "&access_token=" + Uri.encode(pageToken.trim());
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://graph.facebook.com/v21.0/" + Uri.encode(pageId.trim()) + "/videos").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                    try (OutputStream os = c.getOutputStream()) { os.write(form.getBytes(StandardCharsets.UTF_8)); }
+                    int code = c.getResponseCode();
+                    String resp = readStream(code < 300 ? c.getInputStream() : c.getErrorStream());
+                    c.disconnect();
+                    if (code < 200 || code >= 300) throw new Exception("FB publish HTTP " + code + " " + resp);
+                    String id = new JSONObject(resp).optString("id");
+                    addNativeLog("FB-DIRECT", "Published " + id);
+                    JSONObject out = new JSONObject().put("ok", true).put("platform", "facebook").put("mediaId", id).put("url", "https://www.facebook.com/" + id);
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                } catch (Exception e) {
+                    addNativeLog("FB-DIRECT-ERR", String.valueOf(e.getMessage()));
+                    JSONObject out = new JSONObject();
+                    try { out.put("ok", false).put("platform", "facebook").put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onDirectPublishResult && window.__onDirectPublishResult(" + out.toString() + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void dispatchCloudRender(String ghToken, String repo, String inputsJson) {
+            new Thread(() -> {
+                try {
+                    if (ghToken == null || ghToken.trim().length() < 12) throw new Exception("GitHub PAT Direct Connect mein daalo!");
+                    String r = (repo == null || repo.trim().isEmpty()) ? "shekhawatnitinsingh749-oss/ai-creatorx-voice-studio" : repo.trim();
+                    JSONObject body = new JSONObject().put("ref", "main").put("inputs", new JSONObject(inputsJson));
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/" + r + "/actions/workflows/cloud-render-pipeline.yml/dispatches").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Authorization", "Bearer " + ghToken.trim());
+                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+                    c.setRequestProperty("Content-Type", "application/json");
+                    try (OutputStream os = c.getOutputStream()) { os.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+                    int code = c.getResponseCode();
+                    String resp = code == 204 ? "" : readStream(code < 300 ? c.getInputStream() : c.getErrorStream());
+                    c.disconnect();
+                    boolean ok = (code == 204 || (code >= 200 && code < 300));
+                    addNativeLog(ok ? "CLOUD-RENDER" : "CLOUD-RENDER-ERR", "HTTP " + code);
+                    JSONObject out = new JSONObject().put("ok", ok).put("http", code).put("repo", r).put("error", ok ? "" : resp);
+                    callJs("window.__onCloudRenderDispatched && window.__onCloudRenderDispatched(" + out.toString() + ");");
+                } catch (Exception e) {
+                    JSONObject out = new JSONObject();
+                    try { out.put("ok", false).put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onCloudRenderDispatched && window.__onCloudRenderDispatched(" + out.toString() + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void pollCloudRender(String ghToken, String repo) {
+            new Thread(() -> {
+                try {
+                    String r = (repo == null || repo.trim().isEmpty()) ? "shekhawatnitinsingh749-oss/ai-creatorx-voice-studio" : repo.trim();
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/" + r + "/actions/workflows/cloud-render-pipeline.yml/runs?per_page=3").openConnection();
+                    c.setRequestProperty("Authorization", "Bearer " + ghToken.trim());
+                    c.setRequestProperty("Accept", "application/vnd.github+json");
+                    c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+                    int code = c.getResponseCode();
+                    String body = readStream(code < 300 ? c.getInputStream() : c.getErrorStream());
+                    c.disconnect();
+                    if (code < 200 || code >= 300) throw new Exception("GitHub poll HTTP " + code);
+                    JSONArray runs = new JSONObject(body).optJSONArray("workflow_runs");
+                    JSONObject first = (runs != null && runs.length() > 0) ? runs.getJSONObject(0) : null;
+                    JSONObject out = new JSONObject().put("ok", true);
+                    if (first != null) {
+                        out.put("id", first.optLong("id"));
+                        out.put("status", first.optString("status"));
+                        out.put("conclusion", first.optString("conclusion"));
+                        out.put("htmlUrl", first.optString("html_url"));
+                        out.put("releaseUrl", "https://github.com/" + r + "/releases/tag/render-" + first.optLong("id"));
+                    } else {
+                        out.put("status", "none");
+                    }
+                    callJs("window.__onCloudRenderStatus && window.__onCloudRenderStatus(" + out.toString() + ");");
+                } catch (Exception e) {
+                    JSONObject out = new JSONObject();
+                    try { out.put("ok", false).put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) {}
+                    callJs("window.__onCloudRenderStatus && window.__onCloudRenderStatus(" + out.toString() + ");");
+                }
+            }).start();
         }
     }
 }

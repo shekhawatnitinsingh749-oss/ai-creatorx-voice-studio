@@ -1,0 +1,93 @@
+name: AI CreatorX Cloud Auto-Caption & Render Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "topic_to_video OR caption_existing"
+        required: true
+        default: "topic_to_video"
+        type: choice
+        options:
+          - topic_to_video
+          - caption_existing
+      topic:
+        description: "Topic or 1-command instruction (for topic_to_video) or video title hint"
+        required: true
+        type: string
+      source_video_url:
+        description: "Optional public MP4 URL (for caption_existing mode)"
+        required: false
+        default: ""
+        type: string
+      aspect:
+        description: "9x16 (Reel/Short) or 16x9 (YouTube Long)"
+        required: true
+        default: "9x16"
+        type: choice
+        options:
+          - 9x16
+          - 16x9
+      speed:
+        description: "Hindi voice speed (e.g. 1.45)"
+        required: false
+        default: "1.45"
+        type: string
+      cta_keyword:
+        description: "Comment CTA keyword (e.g. AI or AGENT)"
+        required: false
+        default: "AI"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system media tools and Hindi fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-freefont-ttf libraqm0 libfribidi0 libharfbuzz0b python3-pip
+
+      - name: Install Python media & TTS packages
+        run: |
+          pip install --quiet --upgrade pip
+          pip install --quiet pillow edge-tts requests
+          if [ "${{ inputs.mode }}" = "caption_existing" ]; then
+            pip install --quiet faster-whisper
+          fi
+
+      - name: Run Cloud Auto-Caption, Hook, Voice, Render & Thumbnail Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          MODE: ${{ inputs.mode }}
+          TOPIC: ${{ inputs.topic }}
+          SOURCE_VIDEO_URL: ${{ inputs.source_video_url }}
+          ASPECT: ${{ inputs.aspect }}
+          SPEED: ${{ inputs.speed }}
+          CTA_KEYWORD: ${{ inputs.cta_keyword }}
+        run: python3 scripts/cloud_render.py
+
+      - name: Upload finished bundle as Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicreatorx-render-${{ github.run_id }}
+          path: cloud_out/*
+          retention-days: 30
+
+      - name: Publish GitHub Release with direct MP4/SRT/Thumbnail links
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: render-${{ github.run_id }}
+          name: "AI CreatorX Render #${{ github.run_number }} — ${{ inputs.aspect }}"
+          body_path: cloud_out/SUMMARY.md
+          files: cloud_out/*
+          draft: false
+          prerelease: false
