@@ -1,6 +1,6 @@
 (function () {
   const native = window.AndroidNative || null;
-  const APP_VERSION = '5.0.0 (versionCode 8)';
+  const APP_VERSION = '5.1.0 (versionCode 9)';
   let activeTabName = 'hq';
 
   function redactSecrets(val) {
@@ -57,13 +57,13 @@
     { id: 'bodhi', name: 'Bodhi', role: 'Study Coach', av: './assets/avatars/bodhi.jpg', pitch: 0.94, rate: 0.95, kws: ['bodhi', 'बोधी', 'study', 'पढ़ाई', 'quiz', 'notes', 'exam'] }
   ];
 
-  // 38 Pre-loaded World + Indian Social Platforms (Zero fake OAuth URLs!)
+  // 38 Pre-loaded World + Indian Social Platforms (ZERO Zapier URLs — Phone-Direct First!)
   const DEFAULT_SOCIALS = [
     // India & Short Video
-    { id: 'instagram', name: 'Instagram', badge: 'IG', cat: 'india', pkg: 'com.instagram.android', handle: '@aicreatorxofficial', url: 'https://www.instagram.com/aicreatorxofficial/', apiLive: true, linked: true, oauthUrl: '' },
-    { id: 'youtube_main', name: 'YouTube (AICreatorX)', badge: 'YT', cat: 'india', pkg: 'com.google.android.youtube', handle: '@aicreatorx.official', url: 'https://studio.youtube.com/', apiLive: true, linked: true, oauthUrl: '' },
-    { id: 'youtube_kids', name: 'YouTube (Kids World)', badge: 'KW', cat: 'india', pkg: 'com.google.android.youtube', handle: 'Kids World (Separate)', url: 'https://studio.youtube.com/', apiLive: false, linked: false, separate: true, oauthUrl: 'https://mcp.zapier.com/api/v1/connect-auth/YouTubeV4CLIAPI?accountId=29078696' },
-    { id: 'facebook', name: 'Facebook Page', badge: 'FB', cat: 'india', pkg: 'com.facebook.katana', handle: 'AI CreatorX', url: 'https://www.facebook.com/', apiLive: false, linked: false, oauthUrl: 'https://mcp.zapier.com/api/v1/connect-auth/FacebookV2CLIAPI?accountId=29078696' },
+    { id: 'instagram', name: 'Instagram', badge: 'IG', cat: 'india', pkg: 'com.instagram.android', handle: '@aicreaterxofficial', url: 'https://www.instagram.com/aicreaterxofficial/', apiLive: false, linked: true, oauthUrl: '' },
+    { id: 'youtube_main', name: 'YouTube (AICreatorX)', badge: 'YT', cat: 'india', pkg: 'com.google.android.youtube', handle: '@aicreatorx.official', url: 'https://studio.youtube.com/', apiLive: false, linked: true, oauthUrl: '' },
+    { id: 'youtube_kids', name: 'YouTube (Kids World)', badge: 'KW', cat: 'india', pkg: 'com.google.android.youtube', handle: 'Kids World (Separate)', url: 'https://studio.youtube.com/', apiLive: false, linked: false, separate: true, oauthUrl: '' },
+    { id: 'facebook', name: 'Facebook Page', badge: 'FB', cat: 'india', pkg: 'com.facebook.katana', handle: 'AI CreatorX', url: 'https://www.facebook.com/', apiLive: false, linked: false, oauthUrl: '' },
     { id: 'sharechat', name: 'ShareChat', badge: 'SC', cat: 'india', pkg: 'in.mohalla.sharechat', handle: '', url: 'https://sharechat.com/', apiLive: false, linked: false },
     { id: 'moj', name: 'Moj', badge: 'MJ', cat: 'india', pkg: 'in.mohalla.video', handle: '', url: 'https://mojapp.in/', apiLive: false, linked: false },
     { id: 'josh', name: 'Josh', badge: 'JS', cat: 'india', pkg: 'com.eterno.shortvideos', handle: '', url: 'https://myjosh.in/', apiLive: false, linked: false },
@@ -71,7 +71,7 @@
     { id: 'hipi', name: 'Hipi', badge: 'HP', cat: 'india', pkg: 'com.zee5.hipi', handle: '', url: 'https://www.hipi.co.in/', apiLive: false, linked: false },
     { id: 'snapchat', name: 'Snapchat', badge: 'SN', cat: 'india', pkg: 'com.snapchat.android', handle: '', url: 'https://www.snapchat.com/', apiLive: false, linked: false },
     // Global Social & Video
-    { id: 'pinterest', name: 'Pinterest', badge: 'PN', cat: 'global', pkg: 'com.pinterest', handle: '', url: 'https://www.pinterest.com/pin-creation-tool/', apiLive: false, linked: false, oauthUrl: 'https://mcp.zapier.com/api/v1/connect-auth/PinterestCLIAPI?accountId=29078696' },
+    { id: 'pinterest', name: 'Pinterest', badge: 'PN', cat: 'global', pkg: 'com.pinterest', handle: '', url: 'https://www.pinterest.com/pin-creation-tool/', apiLive: false, linked: false, oauthUrl: '' },
     { id: 'x', name: 'X (Twitter)', badge: 'X', cat: 'global', pkg: 'com.twitter.android', handle: '', url: 'https://x.com/compose/post', apiLive: false, linked: false },
     { id: 'threads', name: 'Threads', badge: 'TH', cat: 'global', pkg: 'com.instagram.barcelona', handle: '', url: 'https://www.threads.net/', apiLive: false, linked: false },
     { id: 'linkedin', name: 'LinkedIn', badge: 'IN', cat: 'global', pkg: 'com.linkedin.android', handle: '', url: 'https://www.linkedin.com/feed/', apiLive: false, linked: false },
@@ -103,7 +103,7 @@
   ];
 
   const DEFAULT_LEDGER = [
-    { id: 't1', agent: 'zinko', title: 'Instagram Reel live (@aicreatorxofficial) — DM link confirmation pending', status: 'Draft Ready', time: 'Today' },
+    { id: 't1', agent: 'zinko', title: 'Instagram Reel live (@aicreaterxofficial) — DM link confirmation pending', status: 'Draft Ready', time: 'Today' },
     { id: 't2', agent: 'vahan', title: 'YouTube Short V2 voiced published (ByJZqqeOusQ)', status: 'Done', time: 'Today' },
     { id: 't3', agent: 'rango', title: 'V2 9:16 + 16:9 viral thumbnails built & saved', status: 'Done', time: 'Today' },
     { id: 't4', agent: 'vahan', title: 'Links tab mein ShareChat, Snapchat & phone apps scan karo', status: 'Draft Ready', time: 'Next' }
@@ -138,10 +138,14 @@
     DEFAULT_SOCIALS.forEach(def => {
       const prev = savedMap.get(def.id);
       if (prev) {
+        const rawOauth = String(def.oauthUrl || prev.oauthUrl || '');
+        const cleanOauth = /zapier\.com/i.test(rawOauth) ? '' : rawOauth;
         out.push({
           ...def,
           ...prev,
-          oauthUrl: def.oauthUrl || prev.oauthUrl || '',
+          handle: (def.id === 'instagram' && prev.handle === '@aicreatorxofficial') ? '@aicreaterxofficial' : (prev.handle || def.handle),
+          url: (def.id === 'instagram' && /aicreatorxofficial/i.test(prev.url || '')) ? def.url : (prev.url || def.url),
+          oauthUrl: cleanOauth,
           apiLive: def.apiLive || !!prev.apiLive
         });
       } else {
@@ -566,7 +570,7 @@
 
       const postBtn = document.createElement('button');
       postBtn.type = 'button'; postBtn.className = 'mini-btn accent';
-      postBtn.textContent = 'Post Now';
+      postBtn.textContent = 'Share 1-Tap';
       postBtn.addEventListener('click', () => dispatchToPlatform(s));
       actions.appendChild(postBtn);
 
@@ -2047,22 +2051,34 @@ Optional action object (only when relevant):
     if (c) c.scrollIntoView({ behavior: 'smooth' });
   });
 
+  bind('presetV8Btn', () => {
+    const t = document.getElementById('cloudTopic'); if (t) t.value = 'PRESET:v8_morning_3hrs';
+    const c = document.getElementById('cloudCta'); if (c) c.value = 'AGENT';
+    const m = document.getElementById('cloudMode'); if (m) m.value = 'topic_to_video';
+    toast('Talking V8 preset loaded!');
+  });
+  bind('presetV7Btn', () => {
+    const t = document.getElementById('cloudTopic'); if (t) t.value = 'PRESET:v7_dailylife_biz';
+    const c = document.getElementById('cloudCta'); if (c) c.value = 'ASSISTANT';
+    const m = document.getElementById('cloudMode'); if (m) m.value = 'topic_to_video';
+    toast('Talking V7 preset loaded!');
+  });
   bind('cloudStartBtn', () => {
     saveDirectVault();
     const tok = (settings.dcGhToken || '').trim();
     const topic = (document.getElementById('cloudTopic')?.value || '').trim();
-    if (!tok) { toast('Pehle Direct Connect mein GitHub PAT save karo!'); goTab('publish'); return; }
-    if (!topic) { toast('Pehle 1-Command topic likho!'); return; }
-    if (!native || !native.dispatchCloudRender) { toast('Cloud dispatch works inside APK v5.0.'); return; }
+    if (!tok) { toast('Pehle Advanced Vault mein GitHub PAT save karo!'); goTab('publish'); return; }
+    if (!topic) { toast('Pehle 1-Command topic likho ya preset chuno!'); return; }
+    if (!native || !native.dispatchCloudRender) { toast('Cloud dispatch works inside APK v5.1.'); return; }
     const inputs = {
       mode: document.getElementById('cloudMode').value || 'topic_to_video',
       topic,
       source_video_url: (document.getElementById('cloudSrcUrl')?.value || '').trim(),
       aspect: document.getElementById('cloudAspect').value || '9x16',
       speed: (document.getElementById('cloudSpeed')?.value || '1.45').trim(),
-      cta_keyword: (document.getElementById('cloudCta')?.value || 'AI').trim()
+      cta_keyword: (document.getElementById('cloudCta')?.value || 'AGENT').trim()
     };
-    document.getElementById('cloudStatusLine').textContent = 'Triggering GitHub Actions Cloud Render (Zero Zapier)...';
+    document.getElementById('cloudStatusLine').textContent = 'Triggering 30fps Talking Creator Cloud Render...';
     native.dispatchCloudRender(tok, settings.dcGhRepo || '', JSON.stringify(inputs));
   });
   bind('cloudPollBtn', () => {
@@ -2077,7 +2093,7 @@ Optional action object (only when relevant):
   bind('directYtPubBtn', () => {
     saveDirectVault();
     if (!settings.dcYtToken) { toast('YouTube OAuth Bearer Token (ya29...) save karo!'); return; }
-    if (!native || !native.uploadVideoDirectYouTube) { toast('Direct YT upload works inside APK v5.0.'); return; }
+    if (!native || !native.uploadVideoDirectYouTube) { toast('Direct YT upload works inside APK v5.1.'); return; }
     const title = document.getElementById('postTitle').value.trim();
     const desc = document.getElementById('postCaption').value.trim();
     const tags = document.getElementById('postTags').value.trim();
@@ -2087,7 +2103,7 @@ Optional action object (only when relevant):
   bind('directIgPubBtn', () => {
     saveDirectVault();
     if (!settings.dcMetaToken || !settings.dcIgId) { toast('Meta Token + IG User ID save karo!'); return; }
-    if (!native || !native.publishInstagramDirect) { toast('Direct IG publish works inside APK v5.0.'); return; }
+    if (!native || !native.publishInstagramDirect) { toast('Direct IG publish works inside APK v5.1.'); return; }
     const vUrl = document.getElementById('publicVideoUrl').value.trim();
     const cUrl = document.getElementById('publicThumbUrl').value.trim();
     const cap = document.getElementById('postCaption').value.trim();
@@ -2096,7 +2112,7 @@ Optional action object (only when relevant):
   bind('directFbPubBtn', () => {
     saveDirectVault();
     if (!settings.dcMetaToken || !settings.dcFbPageId) { toast('Meta Token + Facebook Page ID save karo!'); return; }
-    if (!native || !native.publishFacebookDirect) { toast('Direct FB publish works inside APK v5.0.'); return; }
+    if (!native || !native.publishFacebookDirect) { toast('Direct FB publish works inside APK v5.1.'); return; }
     const vUrl = document.getElementById('publicVideoUrl').value.trim();
     const title = document.getElementById('postTitle').value.trim();
     const cap = document.getElementById('postCaption').value.trim();

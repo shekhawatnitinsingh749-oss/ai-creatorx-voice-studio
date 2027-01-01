@@ -91,17 +91,17 @@
     <!-- TAB CMD (v5.0): ONE-COMMAND COLLABORATIVE PIPELINE (ZERO ZAPIER!) -->
     <section id="tab-cmd" class="tab-pane">
       <div class="card hero-card">
-        <div class="card-kicker">v5.0 Zero-Zapier Factory &middot; Sabhi AI Ek Saath</div>
+        <div class="card-kicker">v5.1 Zero-Zapier Factory &middot; Sabhi AI Ek Saath</div>
         <h2 class="card-title">1-Command Auto-Pipeline</h2>
-        <p class="card-desc">Sirf <strong>1 video daalo</strong> ya <strong>1 command likho</strong> &rarr; <strong>Synco</strong> auto-caption (<code>.srt</code>), <strong>Katha</strong> hook, <strong>Rango</strong> thumbnail/cover, <strong>Aaroh</strong> YouTube SEO, aur <strong>Vahan</strong> direct API upload — sab bina Zapier ke!</p>
+        <p class="card-desc">Sirf <strong>1 video daalo</strong> ya <strong>1 command likho</strong> &rarr; <strong>Synco</strong> auto-caption (<code>.srt</code>), <strong>Katha</strong> hook, <strong>Rango</strong> thumbnail/cover, <strong>Aaroh</strong> YouTube SEO, aur <strong>Vahan</strong> Phone-Direct Share — sab bina Zapier ke!</p>
         <div class="progress-track"><div id="cmdProgressFill" class="progress-fill"></div></div>
-        <div id="cmdStatusLine" class="status-line">Ready — Mode A (Apna Video Auto-Caption) ya Mode B (1-Command Cloud Video) chuno.</div>
+        <div id="cmdStatusLine" class="status-line">Ready — Mode A (Apna Video Auto-Caption) ya Mode B (1-Command Talking Creator Video) chuno.</div>
         <div class="pipe-list">
           <div class="pipe-step" id="stepSynco"><span><strong>1. Synco</strong> &mdash; Transcript &amp; <code>.srt</code> Auto-Captions</span><span class="status-pill">Idle</span></div>
           <div class="pipe-step" id="stepKatha"><span><strong>2. Katha</strong> &mdash; Viral Hook &amp; Social Caption</span><span class="status-pill">Idle</span></div>
           <div class="pipe-step" id="stepRango"><span><strong>3. Rango</strong> &mdash; Live 16:9 Thumb &amp; 9:16 Cover</span><span class="status-pill">Idle</span></div>
           <div class="pipe-step" id="stepAaroh"><span><strong>4. Aaroh</strong> &mdash; YouTube Title &amp; SEO Tags</span><span class="status-pill">Idle</span></div>
-          <div class="pipe-step" id="stepVahan"><span><strong>5. Vahan</strong> &mdash; Direct Publish Ready (Zero Zapier)</span><span class="status-pill">Idle</span></div>
+          <div class="pipe-step" id="stepVahan"><span><strong>5. Vahan</strong> &mdash; Phone-Direct Share Ready (Zero Zapier)</span><span class="status-pill">Idle</span></div>
         </div>
       </div>
 
@@ -128,17 +128,21 @@
 
       <!-- Mode B: 1-Command Cloud Long-Video Render (GitHub Actions — Zero Phone Lag, Zero Zapier!) -->
       <div class="card">
-        <div class="card-kicker">Mode B &middot; 1-Command Cloud Render (Kitna Bhi Bada Video!)</div>
-        <p class="card-desc">Aapke GitHub Actions cloud server par <strong>FFmpeg + <code>edge-tts</code> 1.45x Hindi + <code>faster-whisper</code> + Pillow</strong> chalega — phone garam ya crash nahi hoga, chahe video 1 minute ho ya 10 minute!</p>
+        <div class="card-kicker">Mode B &middot; 1-Command Talking Creator Cloud Render</div>
+        <p class="card-desc">GitHub Actions par <strong>30fps Talking Red/Orange Anime Creator + <code>edge-tts</code> 1.45x Hindi + FFmpeg</strong> chalega — phone lag nahi hoga!</p>
+        <div class="row-actions">
+          <button id="presetV8Btn" class="btn btn-secondary btn-sm" type="button">Preset: Talking V8 (3 Hrs)</button>
+          <button id="presetV7Btn" class="btn btn-ghost btn-sm" type="button">Preset: Talking V7 (5 Fayde)</button>
+        </div>
         <label class="field">
-          <span>1-Command Topic / Instruction</span>
-          <textarea id="cloudTopic" rows="2" placeholder="e.g. Mobile se 3 free AI video tools seekho — Hook, captions, thumbnail sab lagao"></textarea>
+          <span>1-Command Topic / Instruction (ya PRESET:...)</span>
+          <textarea id="cloudTopic" rows="2" placeholder="e.g. PRESET:v8_morning_3hrs ya apna koi bhi naya topic likho"></textarea>
         </label>
         <div class="two-col">
           <label class="field">
             <span>Mode</span>
             <select id="cloudMode">
-              <option value="topic_to_video">New AI Video from Topic</option>
+              <option value="topic_to_video">Talking Creator Video</option>
               <option value="caption_existing">Auto-Caption Public MP4 URL</option>
             </select>
           </label>
@@ -157,7 +161,7 @@
           </label>
           <label class="field">
             <span>Comment CTA</span>
-            <input id="cloudCta" type="text" value="AI" />
+            <input id="cloudCta" type="text" value="AGENT" />
           </label>
         </div>
         <label class="field">
@@ -169,13 +173,13 @@
           <button id="cloudPollBtn" class="btn btn-secondary btn-sm" type="button">Check Status</button>
           <button id="cloudOpenReleaseBtn" class="btn btn-ghost btn-sm" type="button">Open Release</button>
         </div>
-        <div id="cloudStatusLine" class="status-line">GitHub PAT ko Post &rarr; Direct Connect mein save karke Start dabao (zero Zapier!).</div>
+        <div id="cloudStatusLine" class="status-line">Phone par GitHub PAT sirf cloud render ke liye chahiye — warna Share Queue bina kisi key ke chalta hai!</div>
       </div>
 
       <div class="card">
-        <div class="card-kicker">Honest Setup Check (Zero Zapier)</div>
-        <p class="card-desc">Google/Meta kisi bhi app ko bina API key/token ke account control nahi dete. <strong>Post tab &rarr; Direct Connect Vault</strong> mein apni Gemini Key, YouTube OAuth Token, Meta Graph Token aur GitHub PAT <strong>ek baar phone par save</strong> karo — phir Zapier bilkul nahi chahiye! (Snapchat/ShareChat ka personal API public nahi hai, unke liye Android Share Queue best hai.)</p>
-        <button id="cmdJumpVaultBtn" class="btn btn-secondary btn-sm" type="button">Open Direct Connect Vault &rarr;</button>
+        <div class="card-kicker">Honest Setup Check (Phone-Direct First)</div>
+        <p class="card-desc">Sabhi phone apps (Instagram, YouTube, Facebook, ShareChat, Snapchat, Pinterest, X, WhatsApp, Telegram) <strong>bina Zapier aur bina kisi token ke</strong> Post tab ke <strong>Share Queue</strong> se 1-tap connect ho jaate hain. Background silent API upload ke liye hi optional developer keys chahiye.</p>
+        <button id="cmdJumpVaultBtn" class="btn btn-secondary btn-sm" type="button">Open Post &amp; Share Hub &rarr;</button>
       </div>
     </section>
 
@@ -456,65 +460,75 @@
         </div>
       </div>
 
-      <!-- NEW v5.0: DIRECT CONNECT VAULT & PUBLISH (NO ZAPIER!) -->
-      <div class="card confirm-card" id="directVaultCard">
-        <div class="card-kicker">v5.0 Direct Connect &amp; Publish (Zero Zapier!)</div>
-        <p class="card-desc">Sabhi keys &amp; tokens <strong>sirf aapke phone mein save</strong> hote hain (Report button mein auto-hidden). Ab seedha YouTube, Instagram, Facebook &amp; GitHub cloud render se connect!</p>
-        <div class="two-col">
+      <!-- NEW v5.1: PHONE-DIRECT FIRST (ZERO ZAPIER, ZERO TOKENS!) -->
+      <div class="card confirm-card" id="phoneDirectCard">
+        <div class="card-kicker">v5.1 Phone-Direct Connect (Zero Zapier &middot; Zero Keys!)</div>
+        <h3 style="margin:0 0 6px;font-size:1rem;">Seedha Phone App Se Share Karo</h3>
+        <p class="card-desc">Instagram, YouTube, Facebook, ShareChat, Snapchat, Pinterest, X, WhatsApp &amp; Telegram sabhi par <strong>bina kisi API key ya Zapier ke</strong> neeche wale <strong>Multi-Post Queue</strong> se 1 tap mein video + auto-copied caption bhejo!</p>
+        <p class="card-desc" style="margin-top:4px;font-size:0.78rem;opacity:0.85;"><strong>Honest Note:</strong> Google/Meta security rules ki wajah se koi bhi Android app bina OAuth/Graph Token ke background mein silent auto-upload nahi kar sakta. Phone se direct post karne ke liye neeche <strong>Share Queue</strong> hi sabse fast &amp; free tarika hai.</p>
+      </div>
+
+      <!-- OPTIONAL ADVANCED: DIRECT API TOKEN VAULT (NO ZAPIER!) -->
+      <div class="card" id="directVaultCard">
+        <details class="details-box">
+          <summary>&#9656; Advanced: Background API Upload Vault (Requires Tokens)</summary>
+          <p class="card-desc" style="margin-top:8px;">Sirf tab bharo jab aapke paas khud ke Developer API tokens hon. Keys <strong>sirf phone par save</strong> hoti hain.</p>
+          <div class="two-col">
+            <label class="field">
+              <span>Gemini API Key (Auto-Caption + Brain)</span>
+              <input id="dcGeminiKey" type="password" placeholder="AIza..." />
+            </label>
+            <label class="field">
+              <span>GitHub PAT (Cloud Render)</span>
+              <input id="dcGhToken" type="password" placeholder="github_pat_... / ghp_..." />
+            </label>
+          </div>
           <label class="field">
-            <span>Gemini API Key (Auto-Caption + Brain)</span>
-            <input id="dcGeminiKey" type="password" placeholder="AIza..." />
+            <span>GitHub Repo (owner/repo)</span>
+            <input id="dcGhRepo" type="text" value="shekhawatnitinsingh749-oss/ai-creatorx-voice-studio" />
           </label>
           <label class="field">
-            <span>GitHub PAT (Cloud Render)</span>
-            <input id="dcGhToken" type="password" placeholder="github_pat_... / ghp_..." />
+            <span>YouTube Direct OAuth Bearer Token (ya29....)</span>
+            <input id="dcYtToken" type="password" placeholder="ya29... (direct resumable upload)" />
           </label>
-        </div>
-        <label class="field">
-          <span>GitHub Repo (owner/repo)</span>
-          <input id="dcGhRepo" type="text" value="shekhawatnitinsingh749-oss/ai-creatorx-voice-studio" />
-        </label>
-        <label class="field">
-          <span>YouTube Direct OAuth Bearer Token (ya29....)</span>
-          <input id="dcYtToken" type="password" placeholder="ya29... (direct resumable upload)" />
-        </label>
-        <div class="two-col">
+          <div class="two-col">
+            <label class="field">
+              <span>Meta Graph Token (IG + FB)</span>
+              <input id="dcMetaToken" type="password" placeholder="EAA..." />
+            </label>
+            <label class="field">
+              <span>IG User ID (AI CreatorX)</span>
+              <input id="dcIgId" type="text" value="17841444764594174" />
+            </label>
+          </div>
           <label class="field">
-            <span>Meta Graph Token (IG + FB)</span>
-            <input id="dcMetaToken" type="password" placeholder="EAA..." />
+            <span>Facebook Page ID (optional)</span>
+            <input id="dcFbPageId" type="text" placeholder="e.g. Page ID" />
           </label>
-          <label class="field">
-            <span>IG User ID (AI CreatorX)</span>
-            <input id="dcIgId" type="text" value="17841444764594174" />
-          </label>
-        </div>
-        <label class="field">
-          <span>Facebook Page ID (optional)</span>
-          <input id="dcFbPageId" type="text" placeholder="e.g. Page ID" />
-        </label>
-        <div class="row-actions">
-          <button id="saveDirectVaultBtn" class="btn btn-secondary btn-sm" type="button">Save Keys on Phone</button>
-          <button id="directYtPubBtn" class="btn btn-primary btn-sm" type="button">Direct YT Upload</button>
-          <button id="directIgPubBtn" class="btn btn-primary btn-sm" type="button">Direct IG Reel</button>
-          <button id="directFbPubBtn" class="btn btn-secondary btn-sm" type="button">Direct FB Video</button>
-        </div>
-        <div class="progress-track"><div id="directPubProgress" class="progress-fill"></div></div>
-        <div id="directPubStatus" class="status-line">Ready — Direct API upload bina Zapier ke! (Local phone video YT ke liye, https MP4 URL IG/FB ke liye.)</div>
+          <div class="row-actions">
+            <button id="saveDirectVaultBtn" class="btn btn-secondary btn-sm" type="button">Save Keys on Phone</button>
+            <button id="directYtPubBtn" class="btn btn-primary btn-sm" type="button">Direct YT Upload</button>
+            <button id="directIgPubBtn" class="btn btn-primary btn-sm" type="button">Direct IG Reel</button>
+            <button id="directFbPubBtn" class="btn btn-secondary btn-sm" type="button">Direct FB Video</button>
+          </div>
+          <div class="progress-track"><div id="directPubProgress" class="progress-fill"></div></div>
+          <div id="directPubStatus" class="status-line">Ready — Local phone video YT ke liye, https MP4 URL IG/FB ke liye.</div>
+        </details>
       </div>
 
       <div class="card">
         <div class="card-kicker">Public Media URLs &amp; Metadata (IG / FB / Backup)</div>
         <label class="field">
           <span>Public MP4 Video URL (https://)</span>
-          <input id="publicVideoUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v6-antigravity-commands.mp4" />
+          <input id="publicVideoUrl" type="url" value="https://github.com/shekhawatnitinsingh749-oss/ai-creatorx-voice-studio/releases/download/render-53154187328/aicreatorx_rendered.mp4" />
         </label>
         <label class="field">
           <span>Thumbnail / Cover URL (optional 16:9 / 9:16 PNG)</span>
-          <input id="publicThumbUrl" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/assets/reels/ai-creatorx-v6-commands-thumb-yt.png" />
+          <input id="publicThumbUrl" type="url" value="https://raw.githubusercontent.com/shekhawatnitinsingh749-oss/ai-creatorx-voice-studio/main/assets/reels/v7-daily-biz-thumb-yt.png" />
         </label>
         <label class="field">
           <span>Tags (comma-separated)</span>
-          <input id="postTags" type="text" value="AI CreatorX, Google Antigravity, Remotion, HyperFrames, Hindi Tech, Shorts" />
+          <input id="postTags" type="text" value="AI CreatorX, AI Agent, Personal AI Assistant, Business Growth, Hindi Tech, Shorts" />
         </label>
         <label class="field">
           <span>YouTube Privacy</span>
@@ -525,15 +539,15 @@
           </select>
         </label>
         <details class="details-box">
-          <summary>&#9656; Optional: Legacy Zapier Webhook (Backup Only)</summary>
+          <summary>&#9656; Optional: External Webhook (Not Needed for Phone Share)</summary>
           <div class="toggle-row">
             <label class="tiny-toggle"><input id="autoPubYt" type="checkbox" checked /><span>YouTube (AICreatorX)</span></label>
-            <label class="tiny-toggle"><input id="autoPubIg" type="checkbox" checked /><span>Instagram (@aicreatorxofficial)</span></label>
+            <label class="tiny-toggle"><input id="autoPubIg" type="checkbox" checked /><span>Instagram (@aicreaterxofficial)</span></label>
           </div>
-          <input id="webhookUrl" type="url" placeholder="https://hooks.zapier.com/hooks/catch/..." />
+          <input id="webhookUrl" type="url" placeholder="https://hooks.example.com/..." />
           <div class="row-actions">
             <button id="saveWebhookBtn" class="btn btn-secondary btn-sm" type="button">Save Webhook</button>
-            <button id="sendWebhookBtn" class="btn btn-primary btn-sm" type="button">Zapier Auto-Publish</button>
+            <button id="sendWebhookBtn" class="btn btn-primary btn-sm" type="button">Send Webhook</button>
           </div>
           <div id="autoPubConfirmBox" class="warn-box hidden">
             <div id="autoPubConfirmText">Publish confirm karo?</div>
@@ -542,7 +556,7 @@
               <button id="cancelAutoPubBtn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
             </div>
           </div>
-          <div id="webhookStatus" class="status-line">Optional backup — direct mode upar hai.</div>
+          <div id="webhookStatus" class="status-line">Optional only — default Phone-Direct Share upar ready hai.</div>
         </details>
       </div>
 
@@ -613,7 +627,7 @@
         <div class="card-kicker">APK URL Safety Check &amp; Download / Band Karo</div>
         <label class="field">
           <span>APK Direct Download URL</span>
-          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v5.0.apk" />
+          <input id="apkUrlInput" type="url" value="https://shekhawatnitinsingh749-oss.github.io/ai-creatorx-voice-studio/downloads/AI-CreatorX-Studio-v5.1.apk" />
         </label>
         <div class="row-actions">
           <button id="checkApkUrlBtn" class="btn btn-secondary btn-sm" type="button">Check Safe/Risky</button>
