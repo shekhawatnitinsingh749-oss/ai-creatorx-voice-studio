@@ -123,6 +123,62 @@ PRESETS = {
             "अपना बिज़नेस बढ़ाना है? अभी कमेंट में लिखिए एजेंट, और ए-आई क्रिएटर एक्स को फ़ॉलो कीजिए!"
         ),
     },
+    "v9_focus_ebook": {
+        "slug": "ai-creatorx-v9-phone-se-focus-tak",
+        "title": "Phone Se Focus Tak E-Book + Custom App & FREE Auto-DM Agent! #Shorts",
+        "cta_word": "FOCUS",
+        "badge_text": "E-BOOK + APP + FREE AGENT",
+        "cover_badge": "E-BOOK + FREE OFFER",
+        "hook_red": "फोन ने फोकस छीन लिया ?!",
+        "hook_gold": "Phone Se Focus Tak!",
+        "hook_sub": "E-Book • Custom E-Book • App • FREE Agent",
+        "typed_cmd": "Phone Se Focus Tak e-book + FREE Auto-DM Agent chahiye!",
+        "cmd_label": "Viewer / Buyer Message:",
+        "cmd_reply_title": "AI CreatorX Team:",
+        "cmd_reply_text": "Focus E-Book + FREE Auto-DM offer ready!",
+        "cmd_foot": "Like + Comment 'FOCUS' • 1.45x Hindi Voice",
+        "stage_title": "AI CREATORX OFFER & SERVICES",
+        "stage_agents": [
+            ("1. E-Book (Ready)", "Phone Se Focus Tak — Daily Focus Guide", (255, 110, 68), 0.00, 0.22),
+            ("2. Custom E-Book", "Aapke topic par bhi bana kar denge", (58, 216, 210), 0.20, 0.44),
+            ("3. App + Business", "AI CreatorX Studio • Apps • Editing", (255, 206, 72), 0.42, 0.68),
+            ("4. FREE Bonus", "Personal Auto-DM Agent Guide/Setup", (78, 236, 138), 0.64, 0.90),
+        ],
+        "biz_title": "Aaj Aapko Kya Milega?",
+        "biz_cards": [
+            ("Phone Se Focus Tak", "Mobile distraction kam, deep focus!", (255, 122, 54)),
+            ("Custom E-Book & App", "Apna topic E-Book, AI App & Editing", (58, 214, 220)),
+            ("FREE Auto-DM Agent", "Like + Comment 'FOCUS' par setup free!", (112, 236, 148)),
+        ],
+        "cta_heading": "E-Book + FREE Agent chahiye?",
+        "cta_sub": "Video LIKE karo aur Comment likho:",
+        "cta_note": "Custom E-Book • AI CreatorX App • Business Setup",
+        "cover_l1": "PHONE SE",
+        "cover_l2": "FOCUS TAK!",
+        "cover_sub": "E-Book • App • FREE Agent",
+        "tags": ["AI CreatorX", "Phone Se Focus Tak", "Ebook Hindi", "Auto DM Agent", "Digital Product", "Hindi Tech", "Shorts"],
+        "caption": (
+            "क्या आपका फोन भी बार-बार आपका फोकस तोड़ देता है? 📱➡️🎯\n\n"
+            "पेश है हमारी नई E-Book — \"Phone Se Focus Tak\"! (डिटेल्स और लिंक के लिए कमेंट / DM करें!)\n\n"
+            "✅ Phone Se Focus Tak E-Book — रोज़ का फोकस वापस लाने की प्रैक्टिकल गाइड\n"
+            "✅ Custom E-Book Service — अगर आपको किसी और टॉपिक पर अपनी E-Book बनवानी है, तो वह भी हम बना कर देते हैं!\n"
+            "✅ AI CreatorX Studio App & Business — 1-Tap Social Share, Personal AI Agents, Custom Android Apps & Video Editing\n\n"
+            "🎁 SPECIAL FREE OFFER:\n"
+            "इस वीडियो को LIKE कीजिए और कमेंट में \"FOCUS\" लिखिए — हम आपको एक Personal Auto-DM Agent Setup/Guide बिल्कुल FREE भेजेंगे! 📩\n\n"
+            "Follow @aicreaterxofficial — और अपना Custom Setup / E-Book बनवाने के लिए DM करें!\n\n"
+            "#AICreatorX #PhoneSeFocusTak #HindiEbook #DigitalProduct #AutoDMAgent #ProductivityHindi #Shorts"
+        ),
+        "script": (
+            "रुकिए! क्या आपका फोन भी दिनभर आपका ध्यान भटकाता है और काम पूरा नहीं हो पाता? "
+            "इसीलिए हमने बनाई है अपनी नई ई-बुक, फोन से फोकस तक! "
+            "इसमें आसान तरीके हैं जिससे आप मोबाइल की आदत कम करके रोज़ अपने ज़रूरी काम और पढ़ाई पर पूरा फोकस कर सकते हैं। "
+            "और अगर आपको किसी और टॉपिक पर अपनी खुद की कस्टम ई-बुक बनवानी है, तो वह भी हमारी टीम पूरा तैयार करके देती है! "
+            "साथ ही हमारा ए-आई क्रिएटर एक्स स्टूडियो ऐप, पर्सनल ए-आई एजेंट्स, कस्टम एंड्रॉइड ऐप और वीडियो एडिटिंग सर्विस भी आपके बिज़नेस के लिए तैयार हैं। "
+            "और आज का ख़ास फ्री ऑफ़र — इस वीडियो को लाइक कीजिए और कमेंट में लिखिए फोकस! "
+            "आपको एक पर्सनल ऑटो डी-एम एजेंट का सेटअप गाइड बिल्कुल फ्री मिलेगा! "
+            "अभी लाइक कीजिए, कमेंट में फोकस लिखिए, और ए-आई क्रिएटर एक्स को फ़ॉलो ज़रूर कीजिए!"
+        ),
+    },
 }
 
 
@@ -562,7 +618,7 @@ def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: boo
 
         elif u < 0.31:
             su = (u - 0.16) / 0.15
-            d.text((sx0 + 48, sy0 + 90), "Business Owner Command:", font=F_SMALL, fill=(185, 195, 215, 255))
+            d.text((sx0 + 48, sy0 + 90), preset.get("cmd_label", "Business Owner Command:"), font=F_SMALL, fill=(185, 195, 215, 255))
             cmd_txt = preset["typed_cmd"]
             shown = cmd_txt[:int(len(cmd_txt) * min(1.0, su * 1.4))]
             cur = "|" if int(t * 4) % 2 == 0 else ""
@@ -575,8 +631,8 @@ def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: boo
                 rp = ease_out_back(min(1.0, (su - 0.36) / 0.25))
                 ry = int(sy0 + 324 + (1 - rp) * 55)
                 d.rounded_rectangle([sx0 + 42, ry, sx1 - 42, ry + 148], radius=24, fill=(24, 52, 46, 245), outline=(58, 224, 152, 255), width=3)
-                d.text((sx0 + 68, ry + 22), "AI CreatorX Head:", font=F_SMALL, fill=(112, 248, 178, 255))
-                d.text((sx0 + 68, ry + 62), "Command mili! Squad live kaam par hai...", font=F_H3, fill=(255, 255, 255, 255))
+                d.text((sx0 + 68, ry + 22), preset.get("cmd_reply_title", "AI CreatorX Head:"), font=F_SMALL, fill=(112, 248, 178, 255))
+                d.text((sx0 + 68, ry + 62), preset.get("cmd_reply_text", "Command mili! Squad live kaam par hai..."), font=F_H3, fill=(255, 255, 255, 255))
                 spw = int((sx1 - sx0 - 140) * min(1.0, (su - 0.36) / 0.55))
                 d.rounded_rectangle([sx0 + 68, ry + 116, sx1 - 68, ry + 130], radius=7, fill=(40, 70, 62, 255))
                 d.rounded_rectangle([sx0 + 68, ry + 116, sx0 + 68 + max(18, spw), ry + 130], radius=7, fill=(58, 238, 156, 255))
@@ -590,18 +646,19 @@ def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: boo
                 bx = int(sxw + i * (w_bar / n_bars))
                 d.rounded_rectangle([bx, sy0 + 595 - bh // 2, bx + 10, sy0 + 595 + bh // 2], radius=5,
                                     fill=(255, int(115 + 115 * (i / n_bars)), 52, 235))
-            lw = d.textbbox((0, 0), "1.45x Hindi Voice • Direct Workflow", font=F_SMALL)[2]
-            d.text((cx - lw // 2, sy0 + 650), "1.45x Hindi Voice • Direct Workflow", font=F_SMALL, fill=(255, 212, 138, 235))
+            cfoot = preset.get("cmd_foot", "1.45x Hindi Voice • Direct Workflow")
+            lw = d.textbbox((0, 0), cfoot, font=F_SMALL)[2]
+            d.text((cx - lw // 2, sy0 + 650), cfoot, font=F_SMALL, fill=(255, 212, 138, 235))
 
         elif u < 0.65:
             su = (u - 0.31) / 0.34
-            agents = [
+            agents = preset.get("stage_agents") or [
                 ("1. Katha", "Viral Hook & Hindi Script Ready", (255, 110, 68), 0.00, 0.22),
                 ("2. Synco", f"Auto-Captions .SRT (00:{int(min(40, su * 44)):02d})", (58, 216, 210), 0.20, 0.44),
                 ("3. Rango", "9:16 Cover + 16:9 YT Thumb Ready", (255, 206, 72), 0.42, 0.68),
                 ("4. Zinko / Niti", "Client Message -> Smart Reply Draft", (78, 236, 138), 0.64, 0.90),
             ]
-            d.text((sx0 + 46, sy0 + 88), "AI SQUAD LIVE EXECUTION", font=F_BADGE, fill=(255, 210, 112, 255))
+            d.text((sx0 + 46, sy0 + 88), preset.get("stage_title", "AI SQUAD LIVE EXECUTION"), font=F_BADGE, fill=(255, 210, 112, 255))
             yy = sy0 + 134
             for name, desc, col, t0, t1 in agents:
                 ap = ease_out_cubic(max(0.0, min(1.0, (su - t0 + 0.06) / 0.12)))
@@ -645,9 +702,9 @@ def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: boo
 
         else:
             su = (u - 0.83) / 0.17
-            ht = "अपना Business AI Setup चाहिए?"
+            ht = preset.get("cta_heading", "अपना Business AI Setup चाहिए?")
             d.text((cx - d.textbbox((0, 0), ht, font=F_H2)[2] // 2, sy0 + 108), ht, font=F_H2, fill=(255, 255, 255, 255))
-            st = "अभी नीचे Comment में लिखिए:"
+            st = preset.get("cta_sub", "अभी नीचे Comment में लिखिए:")
             d.text((cx - d.textbbox((0, 0), st, font=F_H3)[2] // 2, sy0 + 196), st, font=F_H3, fill=(185, 232, 255, 255))
             word = preset["cta_word"]
             typed = word[:int(len(word) * min(1.0, su * 3.8))] or word[0]
@@ -664,7 +721,7 @@ def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: boo
             d.rounded_rectangle([cx - fw // 2 - 44, sy0 + 506, cx + fw // 2 + 44, sy0 + 598], radius=32,
                                 fill=(18, 22, 34, 240), outline=(255, 212, 86, 235), width=3)
             d.text((cx - fw // 2, sy0 + 523), ft, font=F_H2, fill=(255, 224, 96, 255))
-            note = "AI Agents • Custom Apps • Video Editing"
+            note = preset.get("cta_note", "AI Agents • Custom Apps • Video Editing")
             d.text((cx - d.textbbox((0, 0), note, font=F_SMALL)[2] // 2, sy0 + 634), note, font=F_SMALL, fill=(215, 220, 235, 235))
 
         # Subtitle strip between stage and talking creator
