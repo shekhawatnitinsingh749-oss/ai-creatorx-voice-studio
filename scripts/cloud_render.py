@@ -472,7 +472,7 @@ def build_host_covers(hook_im: Image.Image, badge: str, l1: str, l2: str, sub: s
         im.convert("RGB").save(OUT / fname, optimize=True)
 
 
-def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: bool = True):
+def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: bool = True, custom_subs: list | None = None):
     W, H = 1080, 1920
     vo_dur = ffprobe_dur(vo_wav)
     total_dur = vo_dur + 1.0
@@ -511,14 +511,35 @@ def render_talking_video(preset: dict, vo_wav: Path, out_mp4: Path, save_qa: boo
     F_CTA = fnt(FONT_BOLD, 74)
     F_SPK = fnt(FONT_BOLD, 20)
 
-    words = preset["script"].split()
-    chunks = [" ".join(words[i:i + 7]) for i in range(0, len(words), 7)]
-    tot_chars = max(1, sum(len(c) for c in chunks))
-    subs, cur_t = [], 0.0
-    for c in chunks:
-        cd = vo_dur * (len(c) / tot_chars)
-        subs.append((cur_t, cur_t + cd, c))
-        cur_t += cd
+    if custom_subs:
+        # Split long Whisper segments cleanly into <= 8-word cards for crisp readability
+        subs = []
+        for s0, s1, txt in custom_subs:
+            wds = txt.split()
+            if not wds:
+                continue
+            if len(wds) <= 8:
+                subs.append((float(s0), float(s1), txt.strip()))
+            else:
+                chunks = [" ".join(wds[i:i + 7]) for i in range(0, len(wds), 7)]
+                tc = max(1, sum(len(c) for c in chunks))
+                ct = float(s0)
+                span = max(0.3, float(s1) - float(s0))
+                for c in chunks:
+                    cd = span * (len(c) / tc)
+                    subs.append((ct, ct + cd, c))
+                    ct += cd
+        if not subs:
+            subs = [(0.0, vo_dur, preset["hook_gold"])]
+    else:
+        words = preset["script"].split()
+        chunks = [" ".join(words[i:i + 7]) for i in range(0, len(words), 7)]
+        tot_chars = max(1, sum(len(c) for c in chunks))
+        subs, cur_t = [], 0.0
+        for c in chunks:
+            cd = vo_dur * (len(c) / tot_chars)
+            subs.append((cur_t, cur_t + cd, c))
+            cur_t += cd
     write_srt(subs, OUT / "captions.srt")
 
     rng = random.Random(2027)
@@ -853,18 +874,74 @@ def mode_topic_to_video():
 
     raw_mp3 = WORK / "vo_raw.mp3"
     vo_wav = WORK / "vo_final.wav"
-    asyncio.run(run_edge_tts(preset["script"], raw_mp3))
-    clamped = max(0.85, min(1.85, SPEED))
-    subprocess.check_call([
-        "ffmpeg", "-y", "-v", "error", "-i", str(raw_mp3),
-        "-af", f"silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.05,"
-               f"areverse,silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,areverse,"
-               f"loudnorm=I=-16:TP=-1.5:LRA=8,atempo={clamped}",
-        "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(vo_wav),
-    ])
+    custom_subs = None
+
+    if SRC_URL and SRC_URL.startswith("https://"):
+        import sys
+        print(f"[cloud] Downloading custom user voiceover...")
+        sess = requests.Session()
+        r = sess.get(SRC_URL, stream=True, allow_redirects=True, timeout=120)
+        r.raise_for_status()
+        ct = r.headers.get("Content-Type", "").lower()
+        if "text/html" in ct:
+            # Handle Google Drive virus-scan warning page if ever returned
+            import re as _re
+            html = r.text
+            m = _re.search(r'confirm=([0-9A-Za-z_\\-]+)', html)
+            if m and "id=" in SRC_URL:
+                r = sess.get(f"{SRC_URL}&confirm={m.group(1)}", stream=True, allow_redirects=True, timeout=120)
+                r.raise_for_status()
+        with open(raw_mp3, "wb") as f:
+            for chunk in r.iter_content(chunk_size=1 << 16):
+                if chunk:
+                    f.write(chunk)
+        sz = raw_mp3.stat().st_size
+        print(f"[cloud] Custom audio saved: {sz} bytes")
+        if sz < 8000:
+            raise RuntimeError(f"Custom audio download too small ({sz} bytes) — check Drive sharing link!")
+        dur_raw = ffprobe_dur(raw_mp3)
+        print(f"[cloud] Custom audio raw duration: {dur_raw:.2f}s")
+        # Gentle loudness norm; keep natural speed when SPEED is ~1.0
+        af = "loudnorm=I=-16:TP=-1.5:LRA=8"
+        if abs(SPEED - 1.0) > 0.03:
+            clamped = max(0.85, min(1.85, SPEED))
+            af += f",atempo={clamped}"
+        subprocess.check_call([
+            "ffmpeg", "-y", "-v", "error", "-i", str(raw_mp3),
+            "-af", af, "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(vo_wav),
+        ])
+        meta["audio_source"] = "custom_user_voice"
+        meta["audio_duration_sec"] = round(ffprobe_dur(vo_wav), 2)
+        try:
+            print("[cloud] Installing faster-whisper for exact Hindi subtitle timestamps...")
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "faster-whisper"])
+            from faster_whisper import WhisperModel
+            wm = WhisperModel("small", device="cpu", compute_type="int8")
+            segs_it, info = wm.transcribe(
+                str(vo_wav), language="hi", vad_filter=True,
+                initial_prompt="Phone Se Focus Tak, AI CreatorX, e-book, Auto-DM Agent, FOCUS, app, business, comment, like, follow"
+            )
+            custom_subs = [(s.start, s.end, s.text.strip()) for s in segs_it if s.text.strip()]
+            meta["detected_lang"] = info.language
+            meta["transcript"] = " ".join(x[2] for x in custom_subs)
+            print(f"[cloud] Transcribed {len(custom_subs)} segments ({info.language}): {meta['transcript'][:240]}")
+        except Exception as e:
+            print(f"[warn] faster-whisper fallback ({e}) — keeping user voice with preset subtitles")
+            custom_subs = None
+    else:
+        asyncio.run(run_edge_tts(preset["script"], raw_mp3))
+        clamped = max(0.85, min(1.85, SPEED))
+        subprocess.check_call([
+            "ffmpeg", "-y", "-v", "error", "-i", str(raw_mp3),
+            "-af", f"silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.05,"
+                   f"areverse,silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.08,areverse,"
+                   f"loudnorm=I=-16:TP=-1.5:LRA=8,atempo={clamped}",
+            "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(vo_wav),
+        ])
+        meta["audio_source"] = "edge-tts"
 
     out_mp4 = OUT / "aicreatorx_rendered.mp4"
-    render_talking_video(preset, vo_wav, out_mp4, save_qa=True)
+    render_talking_video(preset, vo_wav, out_mp4, save_qa=True, custom_subs=custom_subs)
     return meta
 
 
@@ -955,9 +1032,15 @@ def main():
     (OUT / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     mp4 = OUT / "aicreatorx_rendered.mp4"
     size_mb = mp4.stat().st_size / (1024 * 1024) if mp4.exists() else 0.0
+    extra = ""
+    if meta.get("audio_source"):
+        extra += f"- **Audio Source:** `{meta['audio_source']}` ({meta.get('audio_duration_sec', '?')}s)\n"
+    if meta.get("transcript"):
+        extra += f"\n## Exact Transcript (`{meta.get('detected_lang', 'hi')}`)\n{meta['transcript']}\n"
     (OUT / "SUMMARY.md").write_text(
         f"# {meta.get('title', 'AI CreatorX Video Ready')}\n\n"
-        f"- **Mode:** `{meta.get('mode', MODE)}` (`{ASPECT}`, `{SPEED}x` Hindi voice)\n"
+        f"- **Mode:** `{meta.get('mode', MODE)}` (`{ASPECT}`, `{SPEED}x` speed)\n"
+        f"{extra}"
         f"- **MP4 Size:** `{size_mb:.2f} MB` (30fps Talking Red & Orange Anime Creator)\n"
         f"- **Hook:** {meta.get('hook', '-')}\n\n"
         f"## Social Caption\n```\n{meta.get('caption', '')}\n```\n\n"
